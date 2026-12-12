@@ -26,19 +26,18 @@ const addUsage = (...items) =>
     { input: 0, output: 0, cost: 0 },
   );
 
-// Ngân sách thời gian cho từng lời gọi nguồn: một nguồn chậm/không phản hồi
-// không được giữ toàn bộ lần tìm kiếm (các nguồn khác đã xong vẫn dùng được).
-const SOURCE_TASK_TIMEOUT_MS = 45000;
+// Ngân sách tổng cho từng task nguồn. Mỗi fetch trong adapter đã bị chặn riêng
+// (12 giây, không retry); abort ở đây là lưới an toàn cho cả task gồm nhiều
+// bước nối tiếp (PubMed) và thời gian chờ host-slot, để một nguồn chậm không
+// giữ toàn bộ lần tìm kiếm trong khi các nguồn khác đã xong vẫn dùng được.
+const SOURCE_TASK_TIMEOUT_MS = 30000;
 
-function withTaskTimeout(task, timeoutMs = SOURCE_TASK_TIMEOUT_MS) {
-  let timer;
-  const timeout = new Promise((_, reject) => {
-    timer = setTimeout(
-      () => reject(new Error('Nguồn dữ liệu không phản hồi sau ' + timeoutMs + 'ms')),
-      timeoutMs,
-    );
-  });
-  return Promise.race([task, timeout]).finally(() => clearTimeout(timer));
+function runSourceTask(start, timeoutMs = SOURCE_TASK_TIMEOUT_MS) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  return Promise.resolve()
+    .then(() => start(controller.signal))
+    .finally(() => clearTimeout(timer));
 }
 
 async function collectFromSources(queries, { yearFrom, yearTo }) {
@@ -46,10 +45,10 @@ async function collectFromSources(queries, { yearFrom, yearTo }) {
   for (const query of queries) {
     // PubMed/Europe PMC hiểu Boolean + MeSH; OpenAlex/Crossref chỉ nhận keyword.
     const plainQuery = toPlainQuery(query) || query;
-    tasks.push(withTaskTimeout(searchPubMed(query, { retmax: 6, yearFrom, yearTo })));
-    tasks.push(withTaskTimeout(searchEuropePmc(query, { pageSize: 6, yearFrom, yearTo })));
-    tasks.push(withTaskTimeout(searchOpenAlex(plainQuery, { perPage: 6, yearFrom, yearTo })));
-    tasks.push(withTaskTimeout(searchCrossref(plainQuery, { rows: 6, yearFrom, yearTo })));
+    tasks.push(runSourceTask((signal) => searchPubMed(query, { retmax: 6, yearFrom, yearTo, signal })));
+    tasks.push(runSourceTask((signal) => searchEuropePmc(query, { pageSize: 6, yearFrom, yearTo, signal })));
+    tasks.push(runSourceTask((signal) => searchOpenAlex(plainQuery, { perPage: 6, yearFrom, yearTo, signal })));
+    tasks.push(runSourceTask((signal) => searchCrossref(plainQuery, { rows: 6, yearFrom, yearTo, signal })));
   }
   const settled = await Promise.allSettled(tasks);
   const results = [];

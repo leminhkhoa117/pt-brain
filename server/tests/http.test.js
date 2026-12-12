@@ -93,4 +93,53 @@ describe('fetchJson cache + retry', () => {
       },
     );
   });
+
+  it('không retry khi retries=0', async () => {
+    clearHttpCache();
+    let hits = 0;
+    await withServer(
+      (_req, res) => {
+        hits += 1;
+        res.statusCode = 500;
+        res.end('boom');
+      },
+      async (base) => {
+        await expect(fetchJson(`${base}/no-retry`, { retries: 0 })).rejects.toThrow();
+        expect(hits).toBe(1);
+      },
+    );
+  });
+
+  it('hủy theo timeout ngắn do người gọi đặt', async () => {
+    clearHttpCache();
+    await withServer(
+      (_req, res) => {
+        const timer = setTimeout(() => {
+          res.setHeader('content-type', 'application/json');
+          res.end('{}');
+        }, 400);
+        res.on('close', () => clearTimeout(timer));
+      },
+      async (base) => {
+        await expect(fetchJson(`${base}/slow`, { timeout: 50, retries: 0 })).rejects.toThrow();
+      },
+    );
+  });
+
+  it('hủy ngay khi signal bên ngoài đã abort, không retry', async () => {
+    clearHttpCache();
+    const controller = new AbortController();
+    controller.abort();
+    await withServer(
+      (_req, res) => {
+        res.setHeader('content-type', 'application/json');
+        res.end('{}');
+      },
+      async (base) => {
+        await expect(
+          fetchJson(`${base}/aborted`, { signal: controller.signal, retries: 2 }),
+        ).rejects.toThrow();
+      },
+    );
+  });
 });

@@ -5,6 +5,7 @@ import { normalizeDoi } from '../../utils/doi.js';
 import { evidenceLevelFromPublicationTypes } from './evidence.js';
 
 const CROSSREF = 'https://api.crossref.org/works';
+const SEARCH_FETCH_TIMEOUT_MS = 12000;
 const SELECT =
   'DOI,title,author,container-title,issued,published-print,published-online,volume,issue,page,type,abstract,is-referenced-by-count,URL';
 
@@ -51,7 +52,7 @@ export function mapCrossrefItem(item = {}) {
 }
 
 /** Tìm trên Crossref — nguồn bổ sung cho PubMed/Europe PMC/OpenAlex. */
-export async function searchCrossref(query, { rows = 6, yearFrom, yearTo } = {}) {
+export async function searchCrossref(query, { rows = 6, yearFrom, yearTo, signal } = {}) {
   if (!query || query.length < 8) return [];
   const params = new URLSearchParams({
     'query.bibliographic': query,
@@ -64,7 +65,11 @@ export async function searchCrossref(query, { rows = 6, yearFrom, yearTo } = {})
   if (yearTo) filters.push(`until-pub-date:${yearTo}-12-31`);
   if (filters.length) params.set('filter', filters.join(','));
 
-  const data = await fetchJson(`${CROSSREF}?${params.toString()}`);
+  const data = await fetchJson(`${CROSSREF}?${params.toString()}`, {
+    timeout: SEARCH_FETCH_TIMEOUT_MS,
+    retries: 1,
+    signal,
+  });
   return (Array.isArray(data?.message?.items) ? data.message.items : [])
     .map(mapCrossrefItem)
     .filter((item) => item.title);

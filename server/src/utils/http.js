@@ -239,19 +239,29 @@ function backoffDelay(attempt) {
   return base + Math.floor(Math.random() * 150);
 }
 
-async function requestWithRetry(url, options, { timeout = 25000, retries = MAX_RETRIES } = {}) {
+function combineTimeoutSignal(timeout, external) {
+  const timeoutSignal = AbortSignal.timeout(timeout);
+  if (!external) return timeoutSignal;
+  if (typeof AbortSignal.any === 'function') return AbortSignal.any([timeoutSignal, external]);
+  return external;
+}
+
+async function requestWithRetry(url, options, { timeout = 25000, retries = MAX_RETRIES, signal } = {}) {
   let attempt = 0;
   for (;;) {
     await waitForHostSlot(url);
     try {
-      const response = await fetch(url, { ...options, signal: AbortSignal.timeout(timeout) });
+      const response = await fetch(url, {
+        ...options,
+        signal: combineTimeoutSignal(timeout, signal),
+      });
       if (!RETRYABLE_STATUS.has(response.status) || attempt >= retries) return response;
       const retryAfter = parseRetryAfter(response.headers.get('retry-after'));
       await response.body?.cancel?.().catch(() => {});
       await sleep(retryAfter ?? backoffDelay(attempt));
       attempt += 1;
     } catch (error) {
-      if (attempt >= retries) throw error;
+      if (signal?.aborted || attempt >= retries) throw error;
       await sleep(backoffDelay(attempt));
       attempt += 1;
     }
@@ -394,6 +404,7 @@ export async function fetchJson(
     cache = true,
     cacheTtlMs = JSON_CACHE_TTL_MS,
     retries = MAX_RETRIES,
+    signal,
   } = {},
 ) {
   const key = jsonCacheKey(url, headers);
@@ -410,7 +421,7 @@ export async function fetchJson(
         headers: { 'User-Agent': USER_AGENT, Accept: 'application/json', ...headers },
         redirect: 'follow',
       },
-      { timeout, retries },
+      { timeout, retries, signal },
     );
   } catch (error) {
     throw new ApiError(504, 'UPSTREAM_TIMEOUT', `Nguồn dữ liệu không phản hồi: ${error.message}`);

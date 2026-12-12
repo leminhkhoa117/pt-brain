@@ -4,6 +4,7 @@ import { normalizeText } from '../../utils/text.js';
 import { bestEvidenceLevel } from './evidence.js';
 
 const OPENALEX = 'https://api.openalex.org/works';
+const SEARCH_FETCH_TIMEOUT_MS = 12000;
 
 /** Dựng lại abstract từ inverted index của OpenAlex. */
 export function reconstructAbstract(index) {
@@ -21,7 +22,7 @@ function normalizeDoi(value = '') {
 
 export async function searchOpenAlex(
   query,
-  { perPage = 8, yearFrom, yearTo, openAccessOnly = true } = {},
+  { perPage = 8, yearFrom, yearTo, openAccessOnly = true, signal } = {},
 ) {
   const filters = [];
   if (yearFrom) filters.push(`from_publication_date:${yearFrom}-01-01`);
@@ -36,7 +37,11 @@ export async function searchOpenAlex(
   });
   if (filters.length) params.set('filter', filters.join(','));
 
-  const data = await fetchJson(`${OPENALEX}?${params.toString()}`);
+  const data = await fetchJson(`${OPENALEX}?${params.toString()}`, {
+    timeout: SEARCH_FETCH_TIMEOUT_MS,
+    retries: 1,
+    signal,
+  });
   return (data?.results || []).map(mapOpenAlexWork);
 }
 
