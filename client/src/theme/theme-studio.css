@@ -492,6 +492,10 @@
   border-bottom-color: var(--ts-header-border);
   border-bottom-width: var(--ts-header-border-width, 1px);
   border-bottom-style: solid;
+}
+
+/* Header dùng Liquid Glass: để .lg tự quyết backdrop-filter (refract/frost). */
+.app-header:not(.lg) {
   backdrop-filter: var(--ts-header-blur);
 }
 

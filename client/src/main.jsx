@@ -8,10 +8,13 @@ import { DialogProvider } from './components/DialogProvider.jsx';
 import { AuthProvider } from './hooks/useAuth.jsx';
 import { ThemeProvider } from './hooks/useTheme.jsx';
 import { initClientMonitoring } from './lib/monitoring.js';
+import { initGlassMode } from './glass/mode.js';
+import LiquidComponentLayer from './glass/LiquidComponentLayer.jsx';
 import './index.css';
 import './theme/theme-studio.css';
 
 void initClientMonitoring();
+initGlassMode();
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -26,6 +29,7 @@ const queryClient = new QueryClient({
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <ThemeProvider>
+      <LiquidComponentLayer />
       <QueryClientProvider client={queryClient}>
         <BrowserRouter>
           <DialogProvider>

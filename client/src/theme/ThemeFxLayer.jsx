@@ -71,6 +71,13 @@ export default function ThemeFxLayer({ customization }) {
           <i />
         </div>
       </div>
+      {customization.material === 'liquid' ? (
+        <div className="lg-ambient" aria-hidden="true">
+          <i />
+          <i />
+          <i />
+        </div>
+      ) : null}
       <div className="ts-texture" data-ts-texture={effects.texture} aria-hidden="true" />
       <div
         ref={cursorRef}

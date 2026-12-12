@@ -76,7 +76,12 @@ export default function ApplyPlanModal({ summaryId, onClose, onApplied }) {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="max-h-[92vh] w-full overflow-auto rounded-t-2xl bg-surface p-5 shadow-overlay sm:max-w-2xl sm:rounded-lg">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Áp dụng vào giáo án"
+        className="max-h-[92vh] w-full overflow-auto rounded-t-2xl bg-surface p-5 shadow-overlay sm:max-w-2xl sm:rounded-lg"
+      >
         <div className="flex items-start justify-between gap-3">
           <div>
             <h2 className="font-display text-[20px] font-semibold text-slate-900 dark:text-white">Áp dụng vào giáo án</h2>

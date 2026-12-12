@@ -7,6 +7,8 @@ import Heatmap from '../components/Heatmap.jsx';
 import { fetchSummary, saveMetric } from '../api/metrics.js';
 import { getCurriculum } from '../api/curriculum.js';
 import LearningTodayCard from '../learning/LearningTodayCard.jsx';
+import Glass from '../glass/Glass.jsx';
+import { SMALL_GLASS_OPTICS } from '../glass/config.js';
 import { getErrorMessage } from '../api/client.js';
 import { useAuth } from '../hooks/useAuth.jsx';
 import { calorieTarget } from '@shared/calculators/index.js';
@@ -102,10 +104,16 @@ export default function Dashboard() {
         }
         actions={
           <>
-            <Link to="/body-log" className="btn-primary">
+            <Glass
+              as={Link}
+              to="/body-log"
+              variant="tinted"
+              optics={SMALL_GLASS_OPTICS}
+              className="btn-primary"
+            >
               <Icon name="plus" className="h-3.5 w-3.5" />
               Ghi số đo
-            </Link>
+            </Glass>
             <Link to="/training?tab=workout" className="btn-secondary">
               <Icon name="dumbbell" className="h-3.5 w-3.5" />
               Log buổi tập

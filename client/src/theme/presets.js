@@ -583,7 +583,7 @@ export const COMPONENT_GROUPS = [
     label: 'Top bar',
     note: 'Thanh header dính trên cùng.',
     options: [
-      { value: 'glass', label: 'Glass', note: 'Bán trong + blur, mặc định.' },
+      { value: 'glass', label: 'Liquid Glass', note: 'Khúc xạ + specular, mặc định.' },
       { value: 'solid', label: 'Solid', note: 'Nền surface đặc.' },
       { value: 'hairline', label: 'Hairline', note: 'Trong suốt, chỉ rule.' },
       { value: 'accent', label: 'Accent', note: 'Rule accent 2px.' },
@@ -603,6 +603,253 @@ export const COMPONENT_GROUPS = [
 ];
 
 /* ------------------------------------------------------------------ */
+/* Liquid Glass component config                                       */
+/* ------------------------------------------------------------------ */
+
+export const GLASS_SHAPES = [
+  { value: 'sharp', label: 'Vuông', note: '0px', radius: '0px' },
+  { value: 'soft', label: 'Bo nhẹ', note: '4px', radius: '4px' },
+  { value: 'rounded', label: 'Bo vừa', note: '10px', radius: '10px' },
+  { value: 'pill', label: 'Pill', note: 'Tròn hoàn toàn', radius: '999px' },
+  { value: 'circle', label: 'Circle', note: '50%', radius: '50%' },
+];
+
+export const GLASS_VARIANTS = [
+  { value: 'regular', label: 'Regular' },
+  { value: 'clear', label: 'Clear' },
+  { value: 'tinted', label: 'Tinted' },
+  { value: 'panel', label: 'Panel' },
+  { value: 'sunken', label: 'Sunken' },
+];
+
+export const GLASS_LENS_MODES = [
+  { value: 'auto', label: 'Tự động' },
+  { value: 'on', label: 'Bật' },
+  { value: 'off', label: 'Tắt' },
+];
+
+export const GLASS_COMPONENT_DEFS = [
+  {
+    key: 'header',
+    label: 'Top bar',
+    note: 'Header dính trên cùng.',
+    defaults: {
+      enabled: true, variant: 'regular', clarity: 0.5, opacity: 0.56,
+      shape: 'sharp', lens: 'auto', bezel: 22, refraction: 34,
+    },
+  },
+  {
+    key: 'chrome',
+    label: 'Top bar controls',
+    note: 'Chip breadcrumb, nút icon và hồ sơ trong top bar.',
+    defaults: {
+      enabled: true, variant: 'regular', clarity: 0.85, opacity: 0.55,
+      shape: 'pill', lens: 'off', bezel: 8, refraction: 0,
+    },
+  },
+  {
+    key: 'bottomNav',
+    label: 'Bottom nav',
+    note: 'Thanh điều hướng mobile.',
+    defaults: {
+      enabled: true, variant: 'regular', clarity: 0.5, opacity: 0.6,
+      shape: 'sharp', lens: 'auto', bezel: 14, refraction: 20,
+    },
+  },
+  {
+    key: 'sidebar',
+    label: 'Sidebar',
+    note: 'Thanh điều hướng cố định bên trái.',
+    defaults: {
+      enabled: true, variant: 'regular', clarity: 0.06, opacity: 0.98,
+      shape: 'sharp', lens: 'off', bezel: 20, refraction: 0,
+    },
+  },
+  {
+    key: 'card',
+    label: 'Panel / Card',
+    note: 'Panel nội dung cấp ngoài.',
+    defaults: {
+      enabled: true, variant: 'regular', clarity: 0.92, opacity: 0.22,
+      shape: 'rounded', lens: 'auto', bezel: 20, refraction: 30,
+    },
+  },
+  {
+    key: 'alert',
+    label: 'Alert',
+    note: 'Callout info / cảnh báo / thành công.',
+    defaults: {
+      enabled: true, variant: 'clear', clarity: 0.96, opacity: 0.08,
+      shape: 'rounded', lens: 'off', bezel: 10, refraction: 0,
+    },
+  },
+  {
+    key: 'button',
+    label: 'Nút',
+    note: 'Primary, secondary, ghost, danger.',
+    defaults: {
+      enabled: true, variant: 'tinted', clarity: 0.94, opacity: 0.55,
+      shape: 'pill', lens: 'auto', bezel: 12, refraction: 16,
+    },
+  },
+  {
+    key: 'input',
+    label: 'Ô nhập',
+    note: 'Input, select, textarea.',
+    defaults: {
+      enabled: true, variant: 'sunken', clarity: 0.94, opacity: 0.18,
+      shape: 'soft', lens: 'off', bezel: 8, refraction: 0,
+    },
+  },
+  {
+    key: 'tabs',
+    label: 'Tabs',
+    note: 'Thanh tab và tab.',
+    defaults: {
+      enabled: true, variant: 'clear', clarity: 0.95, opacity: 0.12,
+      shape: 'pill', lens: 'off', bezel: 8, refraction: 0,
+    },
+  },
+  {
+    key: 'badge',
+    label: 'Badge',
+    note: 'Nhãn trạng thái nhỏ.',
+    defaults: {
+      enabled: true, variant: 'clear', clarity: 0.98, opacity: 0.08,
+      shape: 'pill', lens: 'off', bezel: 6, refraction: 0,
+    },
+  },
+  {
+    key: 'metric',
+    label: 'Chỉ số',
+    note: 'Ô số liệu trong metric strip.',
+    defaults: {
+      enabled: true, variant: 'clear', clarity: 0.95, opacity: 0.08,
+      shape: 'auto', lens: 'off', bezel: 12, refraction: 0,
+    },
+  },
+  {
+    key: 'table',
+    label: 'Bảng',
+    note: 'Khung bảng dữ liệu.',
+    defaults: {
+      enabled: true, variant: 'regular', clarity: 0.92, opacity: 0.1,
+      shape: 'rounded', lens: 'off', bezel: 10, refraction: 0,
+    },
+  },
+  {
+    key: 'modal',
+    label: 'Modal / Sheet',
+    note: 'Dialog, drawer, sheet.',
+    defaults: {
+      enabled: true, variant: 'panel', clarity: 0.9, opacity: 0.38,
+      shape: 'rounded', lens: 'auto', bezel: 18, refraction: 26,
+    },
+  },
+  {
+    key: 'menu',
+    label: 'Menu / Popover',
+    note: 'Menu, popover, picker.',
+    defaults: {
+      enabled: true, variant: 'panel', clarity: 0.92, opacity: 0.35,
+      shape: 'soft', lens: 'auto', bezel: 12, refraction: 16,
+    },
+  },
+  {
+    key: 'pageHead',
+    label: 'Page head',
+    note: 'Tiêu đề đầu trang.',
+    defaults: {
+      enabled: true, variant: 'clear', clarity: 0.96, opacity: 0.04,
+      shape: 'sharp', lens: 'off', bezel: 10, refraction: 0,
+    },
+  },
+];
+
+const GLASS_COMPONENT_BY_KEY = new Map(GLASS_COMPONENT_DEFS.map((item) => [item.key, item]));
+const GLASS_VARIANT_VALUES = new Set(GLASS_VARIANTS.map((item) => item.value));
+const GLASS_SHAPE_VALUES = new Set(GLASS_SHAPES.map((item) => item.value));
+const GLASS_LENS_VALUES = new Set(GLASS_LENS_MODES.map((item) => item.value));
+
+/**
+ * Các default Liquid cũ từng được lưu vào localStorage. Chúng quá trong
+ * (header ~1%, sidebar ~0.9%) nên người đã bật Liquid trước bản sửa vẫn thấy
+ * top bar/sidebar biến mất. Chỉ migrate khi clarity + opacity vẫn đúng cặp
+ * default cũ — field nào người dùng đã chỉnh thì giữ nguyên.
+ */
+const LEGACY_GLASS_DEFAULTS = {
+  header: { clarity: 0.96, opacity: 0.14, bezel: 20, refraction: 30 },
+  bottomNav: { clarity: 0.94, opacity: 0.16, bezel: 14, refraction: 20 },
+  sidebar: { clarity: 0.94, opacity: 0.1, bezel: 20, refraction: 0 },
+  button: { clarity: 0.94, opacity: 0.3, bezel: 12, refraction: 16 },
+  metric: { clarity: 0.95, opacity: 0.08, bezel: 12, refraction: 0, shape: 'rounded' },
+};
+
+function migrateLegacyGlassComponent(key, input, next, def) {
+  const legacy = LEGACY_GLASS_DEFAULTS[key];
+  if (!legacy) return next;
+
+  const clarity = Number(input.clarity);
+  const opacity = Number(input.opacity);
+  const exact = clarity === legacy.clarity && opacity === legacy.opacity;
+  // Người dùng có thể đã kéo slider quanh default cũ; bắt cả vùng "gần như
+  // trong suốt" để top bar/sidebar không tiếp tục biến mất sau khi nâng cấp.
+  const nearLegacy =
+    key !== 'metric' &&
+    Number.isFinite(clarity) &&
+    Number.isFinite(opacity) &&
+    clarity >= 0.9 &&
+    clarity <= 1 &&
+    opacity >= 0 &&
+    opacity <= (key === 'button' ? 0.35 : 0.2);
+  if (!exact && !nearLegacy) return next;
+
+  next.clarity = def.clarity;
+  next.opacity = def.opacity;
+  if (Number(input.bezel) === legacy.bezel) next.bezel = def.bezel;
+  if (Number(input.refraction) === legacy.refraction) next.refraction = def.refraction;
+  if (legacy.shape && next.shape === legacy.shape) next.shape = def.shape;
+  return next;
+}
+
+const clamp01 = (value, fallback) => {
+  const number = Number(value);
+  return Number.isFinite(number) ? Math.min(1, Math.max(0, number)) : fallback;
+};
+
+function normalizeGlassComponent(key, source) {
+  const def = GLASS_COMPONENT_BY_KEY.get(key).defaults;
+  const input = source && typeof source === 'object' ? source : {};
+  const bezel = Number(input.bezel);
+  const refraction = Number(input.refraction);
+  const normalized = {
+    enabled: typeof input.enabled === 'boolean' ? input.enabled : def.enabled,
+    variant: GLASS_VARIANT_VALUES.has(input.variant) ? input.variant : def.variant,
+    clarity: clamp01(input.clarity, def.clarity),
+    opacity: clamp01(input.opacity, def.opacity),
+    shape: GLASS_SHAPE_VALUES.has(input.shape) ? input.shape : def.shape,
+    lens: GLASS_LENS_VALUES.has(input.lens) ? input.lens : def.lens,
+    bezel: Number.isFinite(bezel) ? Math.min(60, Math.max(0, bezel)) : def.bezel,
+    refraction: Number.isFinite(refraction)
+      ? Math.min(100, Math.max(0, refraction))
+      : def.refraction,
+  };
+  return migrateLegacyGlassComponent(key, input, normalized, def);
+}
+
+export const DEFAULT_GLASS_COMPONENTS = Object.fromEntries(
+  GLASS_COMPONENT_DEFS.map((item) => [item.key, normalizeGlassComponent(item.key)]),
+);
+
+export function getGlassShapeRadius(shape) {
+  return GLASS_SHAPES.find((item) => item.value === shape)?.radius || 'inherit';
+}
+
+export function getGlassShapeLabel(shape) {
+  return GLASS_SHAPES.find((item) => item.value === shape)?.label || shape;
+}
+
+/* ------------------------------------------------------------------ */
 /* Defaults & helpers                                                  */
 /* ------------------------------------------------------------------ */
 
@@ -612,6 +859,8 @@ export const DEFAULT_CUSTOMIZATION = {
   typeId: 'journal',
   shapeId: 'drafted',
   accentOverride: null,
+  material: 'standard',
+  glassComponents: DEFAULT_GLASS_COMPONENTS,
   effects: {
     motion: 'subtle',
     bg: 'radial',
@@ -690,6 +939,9 @@ export function normalizeCustomization(input) {
     ...DEFAULT_CUSTOMIZATION,
     effects: { ...DEFAULT_CUSTOMIZATION.effects },
     components: { ...DEFAULT_CUSTOMIZATION.components },
+    glassComponents: Object.fromEntries(
+      GLASS_COMPONENT_DEFS.map((item) => [item.key, { ...DEFAULT_GLASS_COMPONENTS[item.key] }]),
+    ),
   };
   if (!input || typeof input !== 'object') return base;
 
@@ -700,6 +952,13 @@ export function normalizeCustomization(input) {
     typeId: TYPE_BY_ID.has(input.typeId) ? input.typeId : base.typeId,
     shapeId: SHAPE_BY_ID.has(input.shapeId) ? input.shapeId : base.shapeId,
     accentOverride: normalizeHex(input.accentOverride) || null,
+    material: input.material === 'liquid' ? 'liquid' : 'standard',
+    glassComponents: Object.fromEntries(
+      GLASS_COMPONENT_DEFS.map((item) => [
+        item.key,
+        normalizeGlassComponent(item.key, input.glassComponents?.[item.key]),
+      ]),
+    ),
   };
 
   for (const group of EFFECT_GROUPS) {

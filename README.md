@@ -23,6 +23,7 @@ Web app cho người đang học/làm PT: tìm nghiên cứu khoa học, tóm t�
 - Hệ thống giao diện **sổ tay huấn luyện**: nền giấy lạnh, mực đậm, đường kẻ hairline, một accent pine; tiêu đề Source Serif 4, UI Be Vietnam Pro, số liệu Roboto Mono. Sidebar pine 248px trên desktop, rail 64px trên tablet, top bar + drawer + bottom nav trên mobile.
 - Dark mode mặc định theo hệ thống; có nút chuyển sáng/tối. Token và quy tắc nằm trong `DESIGN.md`, bối cảnh sản phẩm trong `PRODUCT.md`.
 - **Theme Studio** (`/studio`): 20 bảng màu, 5 cặp font, 4 kiểu bo góc, 31 hiệu ứng (nền / texture / con trỏ / chuyển động / hover) và 48 biến thể component. Chọn xong bấm **Áp dụng** để đổi toàn app ngay, không cần tải lại; cấu hình lưu theo trình duyệt.
+- **Liquid Glass** (`client/src/glass`, lab tại `/glass-lab`): Theme Studio có 2 chế độ **Component thường / Liquid Glass**; Liquid áp material lên panel/card, button, input, tab, badge, metric, table, alert, sidebar, header, modal… với clarity, độ đậm tint, shape và bezel/refraction riêng từng component. Có ambient gradient phía sau để kính khúc xạ, LOD CSS cho micro component và lens SVG cho surface lớn. Quy tắc/kiến trúc: [`docs/LIQUID_GLASS.md`](docs/LIQUID_GLASS.md), rollout: [`docs/LIQUID_GLASS_ROLLOUT.md`](docs/LIQUID_GLASS_ROLLOUT.md).
 
 
 ## Chạy nhanh
@@ -178,6 +179,7 @@ Monitoring (Sentry tùy chọn, uptime, log, backup): xem [`docs/MONITORING.md`]
 npm run test        # 386 test (unit + API integration; cần MongoDB)
 npm run test:e2e    # Playwright E2E: auth, validation, health (DB riêng pt-brain-e2e)
 npm run test:unit   # 337 unit test, không cần MongoDB
+npm run test:glass  # 20 unit test optics/filters/mode/contrast (Node, không cần DB)
 npm run lint        # ESLint toàn repo
 npm run build       # build production client
 npm run format      # Prettier

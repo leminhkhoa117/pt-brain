@@ -5,6 +5,8 @@ import { useAuth } from '../hooks/useAuth.jsx';
 import { useTheme } from '../hooks/useTheme.jsx';
 import { Icon } from './ui.jsx';
 import BrandLogo from './BrandLogo.jsx';
+import Glass from '../glass/Glass.jsx';
+import { BAR_GLASS_OPTICS, BOTTOM_NAV_GLASS_OPTICS } from '../glass/config.js';
 import { initials } from '../lib/format.js';
 import { formatLongDate, todayKey } from '../lib/date.js';
 
@@ -197,7 +199,7 @@ function SidebarContent({ onNavigate, rail = false, onCollapse, onExpand }) {
             <>
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-[12px] font-medium text-white/90">{user?.name}</span>
-                <span className="block truncate text-[11px] text-white/40">{user?.email}</span>
+                <span className="sidebar-user-email block truncate text-[11px] text-white/40">{user?.email}</span>
               </span>
               <button
                 type="button"
@@ -220,7 +222,13 @@ function SidebarContent({ onNavigate, rail = false, onCollapse, onExpand }) {
 }
 
 export default function Layout({ children }) {
-  const { isDark, toggle } = useTheme();
+  const { isDark, toggle, customization } = useTheme();
+  const liquidMaterial = customization?.material === 'liquid';
+  const headerConfig = customization?.glassComponents?.header;
+  const liquidHeader = liquidMaterial
+    ? Boolean(headerConfig?.enabled)
+    : (customization?.components?.header || 'glass') === 'glass';
+  const HeaderShell = liquidHeader ? Glass : 'header';
   const { offline } = useAuth();
   const location = useLocation();
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -280,12 +288,22 @@ export default function Layout({ children }) {
           navCollapsed ? 'lg:pl-16' : 'lg:pl-[248px]',
         )}
       >
-        <header className="app-header sticky top-0 z-30">
+        <HeaderShell
+          {...(liquidHeader
+            ? {
+                as: 'header',
+                variant: 'regular',
+                optics: BAR_GLASS_OPTICS,
+                style: { '--ts-header-bg': 'transparent', '--ts-header-blur': 'none' },
+              }
+            : {})}
+          className="app-header sticky top-0 z-30"
+        >
           <div className="mx-auto flex h-14 max-w-[1320px] items-center gap-3 px-4 sm:px-6 lg:px-8">
             <button
               type="button"
               onClick={() => setDrawerOpen(true)}
-              className="grid h-9 w-9 place-items-center rounded-md border border-line bg-surface text-slate-600 md:hidden dark:border-white/10 dark:bg-white/[0.03] dark:text-slate-300"
+              className="header-control grid h-9 w-9 place-items-center rounded-md border border-line bg-surface text-slate-600 md:hidden dark:border-white/10 dark:bg-white/[0.03] dark:text-slate-300"
               aria-label="Mở menu"
             >
               <Icon name="menu" className="h-4 w-4" />
@@ -299,7 +317,7 @@ export default function Layout({ children }) {
             </Link>
 
             <div className="hidden min-w-0 items-center gap-2 md:flex">
-              <span className="rounded bg-paper-2 px-2 py-0.5 font-mono text-[10.5px] font-medium uppercase tracking-[0.12em] text-pine-700 dark:bg-white/[0.06] dark:text-pine-300">
+              <span className="header-crumb rounded bg-paper-2 px-2 py-0.5 font-mono text-[10.5px] font-medium uppercase tracking-[0.12em] text-pine-700 dark:bg-white/[0.06] dark:text-pine-300">
                 {section}
               </span>
               {activeLabel && (
@@ -311,7 +329,7 @@ export default function Layout({ children }) {
                 </>
               )}
               <span className="mx-1 h-3 w-px bg-line dark:bg-white/[0.1]" aria-hidden="true" />
-              <span className="truncate font-mono text-[11.5px] text-slate-500 dark:text-slate-400">
+              <span className="header-date truncate font-mono text-[11.5px] text-slate-500 dark:text-slate-400">
                 {formatLongDate(todayKey())}
               </span>
             </div>
@@ -320,7 +338,7 @@ export default function Layout({ children }) {
               <button
                 type="button"
                 onClick={toggle}
-                className="grid h-9 w-9 place-items-center rounded-md border border-line bg-surface text-slate-500 transition-colors hover:border-line-strong hover:bg-paper-2 hover:text-slate-900 dark:border-white/10 dark:bg-white/[0.03] dark:text-slate-400 dark:hover:bg-white/[0.07] dark:hover:text-white"
+                className="header-control grid h-9 w-9 place-items-center rounded-md border border-line bg-surface text-slate-500 transition-colors hover:border-line-strong hover:bg-paper-2 hover:text-slate-900 dark:border-white/10 dark:bg-white/[0.03] dark:text-slate-400 dark:hover:bg-white/[0.07] dark:hover:text-white"
                 title={isDark ? 'Chuyển sang nền sáng' : 'Chuyển sang nền tối'}
                 aria-label="Đổi chế độ sáng tối"
               >
@@ -328,7 +346,7 @@ export default function Layout({ children }) {
               </button>
               <Link
                 to="/settings"
-                className="hidden items-center gap-2 rounded-md border border-line bg-surface py-1 pl-1 pr-2.5 transition-colors hover:border-line-strong hover:bg-paper-2 sm:flex dark:border-white/10 dark:bg-white/[0.03] dark:hover:border-white/20"
+                className="header-control hidden items-center gap-2 rounded-md border border-line bg-surface py-1 pl-1 pr-2.5 transition-colors hover:border-line-strong hover:bg-paper-2 sm:flex dark:border-white/10 dark:bg-white/[0.03] dark:hover:border-white/20"
                 title="Hồ sơ & cài đặt"
               >
                 <span className="grid h-7 w-7 place-items-center rounded-full bg-pine-700 font-mono text-[11px] font-medium text-white dark:bg-pine-500 dark:text-[color:var(--ts-on-accent-500)]">
@@ -339,7 +357,7 @@ export default function Layout({ children }) {
               </Link>
             </div>
           </div>
-        </header>
+        </HeaderShell>
 
         {offline ? (
           <div
@@ -358,9 +376,12 @@ export default function Layout({ children }) {
       </div>
 
       {/* Mobile bottom nav */}
-      <nav
+      <Glass
+        as="nav"
         aria-label="Điều hướng nhanh"
-        className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-sm md:hidden dark:border-white/[0.08]"
+        variant="panel"
+        optics={BOTTOM_NAV_GLASS_OPTICS}
+        className="fixed inset-x-0 bottom-0 z-30 border-t border-line pb-[env(safe-area-inset-bottom)] md:hidden dark:border-white/[0.08]"
       >
         <div className="mx-auto grid max-w-md grid-cols-5">
           {MOBILE_NAV.map((item) => {
@@ -371,6 +392,7 @@ export default function Layout({ children }) {
               <Link
                 key={item.to}
                 to={item.to}
+                aria-current={active ? 'page' : undefined}
                 className={clsx(
                   'flex flex-col items-center gap-1 py-2 text-[11px] font-medium',
                   active ? 'text-pine-700 dark:text-pine-300' : 'text-slate-500 dark:text-slate-400 dark:text-slate-500',
@@ -382,7 +404,7 @@ export default function Layout({ children }) {
             );
           })}
         </div>
-      </nav>
+      </Glass>
 
       {/* Mobile drawer */}
       {drawerOpen && (
@@ -393,7 +415,12 @@ export default function Layout({ children }) {
             onClick={() => setDrawerOpen(false)}
             aria-label="Đóng menu"
           />
-          <div className="app-shell absolute inset-y-0 left-0 w-[280px] shadow-overlay">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Menu điều hướng"
+            className="app-shell app-drawer absolute inset-y-0 left-0 w-[280px] shadow-overlay"
+          >
             <button
               type="button"
               onClick={() => setDrawerOpen(false)}

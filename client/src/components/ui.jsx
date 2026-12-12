@@ -499,7 +499,7 @@ export function Alert({ tone = 'info', title, children, className }) {
   return (
     <div
       className={clsx(
-        'flex items-start gap-2.5 rounded-md border px-3 py-2.5 text-[12.5px] leading-relaxed',
+        'alert flex items-start gap-2.5 rounded-md border px-3 py-2.5 text-[12.5px] leading-relaxed',
         ALERT_TONES[tone],
         className,
       )}

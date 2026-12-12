@@ -58,6 +58,9 @@ jobs:
       - name: Test (unit + API integration)
         run: npm run test
 
+      - name: Test Liquid Glass optics (no DB)
+        run: npm run test:glass
+
       - name: Build client
         run: npm run build
 

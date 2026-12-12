@@ -6,6 +6,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { Alert, Card, Field, Icon, PageHeader, Spinner } from '../components/ui.jsx';
 import { useAuth } from '../hooks/useAuth.jsx';
 import { useTheme } from '../hooks/useTheme.jsx';
+import { useGlassSettings } from '../glass/useGlass.js';
 import { getTheme } from '../theme/presets.js';
 import { profileSchema } from '../lib/schemas.js';
 import { getErrorMessage } from '../api/client.js';
@@ -30,6 +31,7 @@ const AI_KIND_LABELS = [
 export default function Settings() {
   const { user, saveProfile, removeAccount, logout } = useAuth();
   const { isDark, toggle, customization } = useTheme();
+  const glass = useGlassSettings();
   const currentTheme = getTheme(customization.themeId);
   const navigate = useNavigate();
   const location = useLocation();
@@ -338,6 +340,102 @@ export default function Settings() {
                 />
               </button>
             </div>
+            <div className="mt-4 border-t border-line pt-4 dark:border-white/[0.08]">
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <p className="text-sm font-medium text-slate-700 dark:text-slate-200">
+                    Liquid Glass
+                  </p>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    {glass.mode === 'refract'
+                      ? 'Khúc xạ (Chromium)'
+                      : glass.mode === 'frost'
+                        ? 'Frosted fallback'
+                        : 'Nền đục — giảm trong suốt'}
+                    {' · '}
+                    chỉnh từng component trong Theme Studio → Component.
+                  </p>
+                </div>
+                <Link
+                  to="/glass-lab"
+                  className="link shrink-0 text-[11.5px] font-semibold"
+                >
+                  Mở Lab
+                </Link>
+              </div>
+
+              <div className="mt-3 grid grid-cols-3 gap-1 rounded-md bg-paper-2 p-1 dark:bg-white/[0.05]">
+                {[
+                  ['system', 'Theo máy'],
+                  ['on', 'Bật'],
+                  ['off', 'Tắt'],
+                ].map(([value, label]) => (
+                  <button
+                    key={value}
+                    type="button"
+                    onClick={() => glass.setSettings({ transparency: value })}
+                    aria-pressed={glass.settings.transparency === value}
+                    className={`rounded px-2 py-1.5 text-[11.5px] font-semibold transition ${
+                      glass.settings.transparency === value
+                        ? 'bg-surface text-slate-900 shadow-sm dark:bg-white/[0.12] dark:text-white'
+                        : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+
+              <label className="mt-3 block">
+                <span className="flex items-center justify-between font-mono text-[10.5px] uppercase tracking-[0.08em] text-slate-500 dark:text-slate-400">
+                  <span>Độ trong</span>
+                  <span>{Math.round(glass.settings.clarity * 100)}%</span>
+                </span>
+                <input
+                  type="range"
+                  min="0"
+                  max="1"
+                  step="0.05"
+                  value={glass.settings.clarity}
+                  onChange={(event) => glass.setSettings({ clarity: Number(event.target.value) })}
+                  className="mt-1.5 w-full accent-pine-600 dark:accent-pine-400"
+                />
+              </label>
+
+              <div className="mt-2 flex items-center justify-between gap-3">
+                <div>
+                  <p className="text-[12.5px] font-medium text-slate-700 dark:text-slate-200">
+                    Thấu kính khúc xạ
+                  </p>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                    {glass.supported
+                      ? 'Dùng SVG displacement trong backdrop-filter.'
+                      : 'Trình duyệt này chỉ hỗ trợ frost.'}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={glass.settings.refraction && glass.supported}
+                  disabled={!glass.supported}
+                  onClick={() =>
+                    glass.setSettings({ refraction: !glass.settings.refraction })
+                  }
+                  className={`relative h-6 w-10 shrink-0 rounded-full transition disabled:cursor-not-allowed disabled:opacity-40 ${
+                    glass.settings.refraction && glass.supported
+                      ? 'bg-pine-600 dark:bg-pine-400'
+                      : 'bg-slate-300 dark:bg-slate-700'
+                  }`}
+                >
+                  <span
+                    className={`absolute top-1 h-4 w-4 rounded-full bg-white shadow transition ${
+                      glass.settings.refraction && glass.supported ? 'left-5' : 'left-1'
+                    }`}
+                  />
+                </button>
+              </div>
+            </div>
+
             <Link
               to="/studio"
               className="mt-3 flex items-center justify-between gap-3 rounded-md border border-line bg-paper-2/50 px-3 py-2.5 transition-colors hover:border-line-strong hover:bg-paper-2 dark:border-white/10 dark:bg-white/[0.03] dark:hover:border-white/20"

@@ -7,6 +7,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
+    "test:glass": "node --test src/glass/optics.test.js src/glass/filters.test.js src/glass/mode.test.js src/glass/contrast.test.js src/glass/presets.test.js src/glass/componentMap.test.js",
     "validate:atlas": "node scripts/validate-atlas-integration.mjs",
     "validate:atlas-anatomy": "node scripts/validate-atlas-anatomy.mjs"
   },

@@ -1,6 +1,15 @@
 import { useEffect, useRef } from 'react';
 import clsx from 'clsx';
 import { Icon } from '../../components/ui.jsx';
+import Glass from '../../glass/Glass.jsx';
+import { getGlassShapeRadius } from '../../theme/presets.js';
+
+const PREVIEW_HEADER_OPTICS = {
+  bezel: 9,
+  refraction: 12,
+  dispersion: 0,
+  specular: 0.55,
+};
 
 const NAV = ['Tổng quan', 'Cơ thể', 'Dinh dưỡng', 'Giáo án'];
 
@@ -21,6 +30,24 @@ export default function ThemeStage({ vars, config, isDark }) {
   const stageRef = useRef(null);
   const cursorRef = useRef(null);
   const { cursor, hover } = config.effects;
+  const headerConfig = config.glassComponents?.header;
+  const liquidMode = config.material === 'liquid';
+  const liquidHeader = liquidMode
+    ? Boolean(headerConfig?.enabled)
+    : config.components.header === 'glass';
+  const MiniHeader = liquidHeader ? Glass : 'div';
+  const headerOptics = liquidMode
+    ? {
+        bezel: headerConfig?.bezel ?? PREVIEW_HEADER_OPTICS.bezel,
+        refraction: headerConfig?.refraction ?? PREVIEW_HEADER_OPTICS.refraction,
+        dispersion: 0,
+        specular: 0.55,
+      }
+    : PREVIEW_HEADER_OPTICS;
+  const headerRadius =
+    liquidMode && headerConfig?.shape && headerConfig.shape !== 'auto'
+      ? getGlassShapeRadius(headerConfig.shape)
+      : null;
 
   useEffect(() => {
     const stage = stageRef.current;
@@ -113,20 +140,40 @@ export default function ThemeStage({ vars, config, isDark }) {
         </div>
 
         <div className="studio-mini-main">
-          <div className="studio-mini-header app-header">
+          <MiniHeader
+            {...(liquidHeader
+              ? {
+                  as: 'div',
+                  variant: liquidMode ? headerConfig?.variant || 'regular' : 'regular',
+                  optics: headerOptics,
+                  style: {
+                    '--ts-header-bg': 'transparent',
+                    '--ts-header-blur': 'none',
+                    ...(liquidMode
+                      ? {
+                          '--lg-clarity': String(headerConfig?.clarity ?? 0.95),
+                          '--lg-opacity': String(headerConfig?.opacity ?? 1),
+                        }
+                      : {}),
+                    ...(headerRadius ? { borderRadius: headerRadius } : {}),
+                  },
+                }
+              : {})}
+            className="studio-mini-header app-header"
+          >
             <div className="app-breadcrumb">
               <span>Hôm nay</span>
               <span>/</span>
               <b>Tổng quan</b>
             </div>
             <span
-              className="grid h-6 w-6 place-items-center rounded border border-line bg-surface text-slate-500 dark:border-white/10 dark:bg-white/[0.03] dark:text-slate-300"
+              className="header-control grid h-6 w-6 place-items-center rounded border border-line bg-surface text-slate-500 dark:border-white/10 dark:bg-white/[0.03] dark:text-slate-300"
               aria-hidden="true"
             >
               <Icon name={isDark ? 'sun' : 'moon'} className="h-3 w-3" />
             </span>
             <span className="studio-mini-dot" aria-hidden="true" />
-          </div>
+          </MiniHeader>
 
           <div className="studio-mini-body">
             <div className="page-head">

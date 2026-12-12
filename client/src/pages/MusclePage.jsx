@@ -17,6 +17,8 @@ const PANEL_POS_KEY = 'ptbrain:muscle:chat-pos';
 const PANEL_WIDTH = 400;
 const PANEL_HEIGHT = 540;
 const EDGE = 12;
+// Di chuyển quá ngưỡng này thì tính là kéo (không phải bấm) để không mở nhầm khung chat.
+const DRAG_THRESHOLD = 5;
 
 function clamp(value, min, max) {
   return Math.min(Math.max(value, min), Math.max(min, max));
@@ -51,13 +53,18 @@ export default function MusclePage() {
   });
   const [chatOpen, setChatOpen] = useState(false);
   const [storedPos, setStoredPos] = useState(() => readStored(PANEL_POS_KEY, null));
-  const [dragging, setDragging] = useState(false);
+  // 'panel': đang kéo khung chat đã mở, 'pill': đang kéo nút "Hỏi AI" khi thu gọn.
+  const [dragKind, setDragKind] = useState(null);
+  const dragging = dragKind === 'panel';
+  const draggingPill = dragKind === 'pill';
   const [viewport, setViewport] = useState(() => ({
     w: typeof window === 'undefined' ? 1280 : window.innerWidth,
     h: typeof window === 'undefined' ? 800 : window.innerHeight,
   }));
   const panelRef = useRef(null);
+  const pillRef = useRef(null);
   const dragRef = useRef(null);
+  const suppressPillClickRef = useRef(false);
   const lastStructureRef = useRef(structure);
 
   const handleMuscleChange = useCallback((next) => {
@@ -111,7 +118,14 @@ export default function MusclePage() {
     };
   }, [bounds, isNarrow, panelHeight, panelWidth, storedPos, viewport.h, viewport.w]);
 
-  const openChat = useCallback(() => setChatOpen(true), []);
+  const openChat = useCallback(() => {
+    // Vừa kéo nút thu gọn xong: click sinh ra sau pointerup chỉ để kết thúc lần kéo, không mở chat.
+    if (suppressPillClickRef.current) {
+      suppressPillClickRef.current = false;
+      return;
+    }
+    setChatOpen(true);
+  }, []);
   const closeChat = useCallback(() => setChatOpen(false), []);
 
   // Mở khung chat là đưa con trỏ vào ô hỏi luôn.
@@ -141,23 +155,68 @@ export default function MusclePage() {
     const rect = panelRef.current?.getBoundingClientRect();
     if (!rect) return;
     dragRef.current = {
+      kind: 'panel',
       dx: event.clientX - rect.left,
       dy: event.clientY - rect.top,
       origin: { x: rect.left, y: rect.top },
+      startX: event.clientX,
+      startY: event.clientY,
+      moved: false,
       latest: { x: rect.left, y: rect.top },
     };
-    setDragging(true);
+    setDragKind('panel');
+    event.preventDefault();
+  };
+
+  // Nút "Hỏi AI" khi thu gọn cũng kéo được: vị trí nút suy ra từ vị trí panel
+  // (góc dưới-phải trùng nhau) nên khi kéo nút thì đổi storedPos theo góc đó
+  // để mở lại panel nằm đúng chỗ nút vừa thả, thay vì bị dính ở chỗ thu gọn cũ.
+  const startPillDrag = (event) => {
+    if (event.button !== 0 || chatOpen) return;
+    const rect = pillRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    dragRef.current = {
+      kind: 'pill',
+      dx: event.clientX - rect.left,
+      dy: event.clientY - rect.top,
+      origin: { x: rect.left, y: rect.top },
+      width: rect.width,
+      height: rect.height,
+      startX: event.clientX,
+      startY: event.clientY,
+      moved: false,
+      latest: { x: position.x, y: position.y },
+    };
+    setDragKind('pill');
     event.preventDefault();
   };
 
   // Kéo bằng pointer events trên window để không mất chuột khi con trỏ ra ngoài panel.
   // Trong lúc kéo chỉ dịch bằng transform (compositor, không re-render chat), chốt vị trí khi thả.
+  // Áp dụng cho cả panel đã mở lẫn nút thu gọn "Hỏi AI".
   useEffect(() => {
-    if (!dragging) return undefined;
+    if (!dragKind) return undefined;
     const move = (event) => {
       const drag = dragRef.current;
+      if (!drag) return;
+      if (Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) > DRAG_THRESHOLD) {
+        drag.moved = true;
+      }
+      if (drag.kind === 'pill') {
+        const node = pillRef.current;
+        if (!node) return;
+        // Vị trí mong muốn của nút, quy về vị trí panel có góc dưới-phải trùng với nút rồi kẹp trong bounds.
+        const x = clamp(event.clientX - drag.dx + drag.width - panelWidth, bounds.minX, bounds.maxX);
+        const y = clamp(event.clientY - drag.dy + drag.height - panelHeight, bounds.minY, bounds.maxY);
+        drag.latest = { x, y };
+        // Nút hiển thị suy ra từ vị trí panel đã kẹp, nên transform khớp đúng chỗ nút sẽ chốt khi thả.
+        const shownX = x + panelWidth - drag.width;
+        const shownY = y + panelHeight - drag.height;
+        node.style.transform = `translate3d(${shownX - drag.origin.x}px, ${shownY - drag.origin.y}px, 0)`;
+        return;
+      }
       const node = panelRef.current;
-      if (!drag || !node) return;
+      if (!node) return;
       const x = clamp(event.clientX - drag.dx, bounds.minX, bounds.maxX);
       const y = clamp(event.clientY - drag.dy, bounds.minY, bounds.maxY);
       drag.latest = { x, y };
@@ -165,10 +224,23 @@ export default function MusclePage() {
     };
     const stop = () => {
       const drag = dragRef.current;
-      const node = panelRef.current;
       dragRef.current = null;
-      setDragging(false);
+      setDragKind(null);
       if (!drag) return;
+      if (drag.kind === 'pill') {
+        const node = pillRef.current;
+        if (node) node.style.transform = '';
+        if (!drag.moved) return;
+        // Click mở chat phát sinh ngay sau pointerup: chặn click của lần kéo này.
+        suppressPillClickRef.current = true;
+        window.setTimeout(() => {
+          suppressPillClickRef.current = false;
+        }, 350);
+        setStoredPos(drag.latest);
+        writeStored(PANEL_POS_KEY, drag.latest);
+        return;
+      }
+      const node = panelRef.current;
       if (node) {
         // Ghi vị trí cuối vào left/top rồi bỏ transform trong cùng một khung hình.
         node.style.left = `${drag.latest.x}px`;
@@ -198,7 +270,7 @@ export default function MusclePage() {
       window.removeEventListener('keydown', onKey, true);
       document.body.style.userSelect = previousSelect;
     };
-  }, [bounds, dragging]);
+  }, [bounds, dragKind, panelHeight, panelWidth]);
 
   const pillRight = Math.max(EDGE, viewport.w - position.x - panelWidth);
   const pillBottom = Math.max(EDGE, viewport.h - position.y - panelHeight);
@@ -207,12 +279,17 @@ export default function MusclePage() {
     <>
       {/* Nút thu gọn: bấm để mở lại khung chat đúng vị trí đã kéo. */}
       <button
+        ref={pillRef}
         type="button"
         onClick={openChat}
+        onPointerDown={startPillDrag}
         aria-expanded={chatOpen}
+        title="Bấm để mở khung chat · Giữ và kéo để di chuyển"
         className={clsx(
-          'fixed z-[69] flex max-w-[70vw] items-center gap-2 rounded-full border border-line bg-surface py-1.5 pl-1.5 pr-3 text-[12px] font-semibold text-slate-700 shadow-overlay transition-[opacity,transform] duration-200 ease-out motion-reduce:transition-none dark:border-white/10 dark:text-slate-100',
-          'hover:shadow-lg',
+          'fixed z-[69] flex max-w-[70vw] touch-none select-none items-center gap-2 rounded-full border border-line bg-surface py-1.5 pl-1.5 pr-3 text-[12px] font-semibold text-slate-700 shadow-overlay dark:border-white/10 dark:text-slate-100',
+          // Tắt transition khi đang kéo để nút bám theo con trỏ, không bị trễ phía sau.
+          !draggingPill && 'transition-[opacity,transform] duration-200 ease-out motion-reduce:transition-none',
+          draggingPill ? 'cursor-grabbing shadow-lg' : 'cursor-grab hover:shadow-lg',
           chatOpen
             ? 'pointer-events-none translate-y-1 scale-90 opacity-0'
             : 'translate-y-0 scale-100 opacity-100',

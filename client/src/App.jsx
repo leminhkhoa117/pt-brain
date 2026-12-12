@@ -23,6 +23,7 @@ const MusclePage = lazy(() => import('./pages/MusclePage.jsx'));
 const Settings = lazy(() => import('./pages/Settings.jsx'));
 const Welcome = lazy(() => import('./pages/Welcome.jsx'));
 const Studio = lazy(() => import('./pages/Studio.jsx'));
+const GlassLab = lazy(() => import('./pages/GlassLab.jsx'));
 
 function PageFallback() {
   return (
@@ -122,6 +123,7 @@ export default function App() {
         <Route path="/calculators" element={<Calculators />} />
         <Route path="/settings" element={<Settings />} />
         <Route path="/studio" element={<Studio />} />
+        <Route path="/glass-lab" element={<GlassLab />} />
       </Route>
 
       <Route path="*" element={<Navigate to="/" replace />} />

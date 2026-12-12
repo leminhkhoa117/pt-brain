@@ -1,0 +1,543 @@
+/* ================================================================== */
+/* Liquid Glass — vật liệu chỉ đọc custom properties                   */
+/* ================================================================== */
+
+@layer components {
+  .lg {
+    --lg-ink: oklch(0.22 0.02 265); /* schemes override */
+    --lg-dense: 0.8;
+    --lg-thin: 0.04;
+    --lg-opacity: 1;
+    /* Vành sáng/tối của vật liệu — dùng chung cho mọi surface. */
+    --lg-rim: rgba(26, 33, 29, 0.16);
+    --lg-rim-top: rgba(255, 255, 255, 0.78);
+    --lg-rim-bottom: rgba(26, 33, 29, 0.06);
+    --lg-density: calc(
+      (var(--lg-dense) - (var(--lg-dense) - var(--lg-thin)) * var(--lg-clarity, 0.95)) *
+        var(--lg-opacity)
+    );
+    --lg-tint: color-mix(
+      in oklch,
+      var(--lg-ink) calc(var(--lg-density) * 100%),
+      transparent
+    );
+    --lg-frost: calc(14px - 13.5px * var(--lg-clarity, 0.95));
+    --lg-frost-solo: calc(30px - 29px * var(--lg-clarity, 0.95));
+    --lg-saturate: 1.55;
+    /* Giữ backdrop sáng, không làm bề mặt bị xám như filter dim. */
+    --lg-brightness: 1.04;
+
+    position: relative;
+    isolation: isolate;
+    background: var(--lg-tint);
+    box-shadow:
+      0 1px 1px oklch(0 0 0 / 0.25),
+      0 14px 44px -14px oklch(0 0 0 / 0.6);
+    backdrop-filter: blur(var(--lg-frost-solo)) saturate(var(--lg-saturate))
+      brightness(var(--lg-brightness));
+    -webkit-backdrop-filter: blur(var(--lg-frost-solo)) saturate(var(--lg-saturate))
+      brightness(var(--lg-brightness));
+  }
+
+  .dark .lg {
+    --lg-ink: oklch(0.93 0.012 265);
+    --lg-dense: 0.62;
+    --lg-thin: 0.035;
+    --lg-brightness: 1.08;
+    --lg-rim: rgba(255, 255, 255, 0.14);
+    --lg-rim-top: rgba(255, 255, 255, 0.2);
+    --lg-rim-bottom: rgba(0, 0, 0, 0.28);
+  }
+
+  .lg[data-lg-mode='refract'] {
+    backdrop-filter: blur(var(--lg-frost)) var(--lg-filter)
+      saturate(var(--lg-saturate)) brightness(var(--lg-brightness));
+  }
+
+  .lg::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    pointer-events: none;
+    background: var(--lg-specular, none) center / 100% 100% no-repeat;
+  }
+
+  /* Variants chỉ đổi custom properties. */
+  .lg[data-lg-variant='clear'] {
+    --lg-tint: oklch(1 0 0 / calc(0.07 * var(--lg-opacity, 1)));
+    --lg-frost: calc(3px - 2.5px * var(--lg-clarity, 0.95));
+    --lg-frost-solo: calc(18px - 17px * var(--lg-clarity, 0.95));
+    --lg-saturate: 1.5;
+  }
+
+  .lg[data-lg-variant='tinted'] {
+    --lg-tint: color-mix(
+      in oklch,
+      var(--ts-accent-live)
+        calc((84% - 40% * var(--lg-clarity, 0.95)) * var(--lg-opacity, 1)),
+      transparent
+    );
+    --lg-frost: calc(9px - 8px * var(--lg-clarity, 0.95));
+    --lg-saturate: 1.9;
+    --lg-brightness: 1.05;
+    /* Accent tint ở clarity cao khá nhạt: chọn mực theo scheme để đủ tương phản. */
+    color: rgb(var(--ts-ink-950));
+  }
+
+  .dark .lg[data-lg-variant='tinted'] {
+    color: rgb(var(--ts-ink-50));
+  }
+
+  .lg[data-lg-variant='panel'] {
+    --lg-thin: 0.5;
+    --lg-frost: calc(22px - 20px * var(--lg-clarity, 0.95));
+    --lg-frost-solo: calc(32px - 28px * var(--lg-clarity, 0.95));
+  }
+
+  .lg[data-lg-variant='sunken'] {
+    --lg-tint: oklch(0 0 0 / calc(0.28 * var(--lg-opacity, 1)));
+    box-shadow: inset 0 1px 3px oklch(0 0 0 / 0.4);
+  }
+
+  /* Theme Studio đặt background/box-shadow ở layer components với specificity
+     cao hơn .lg; rule này giữ tint của vật liệu thắng trên .btn-primary. */
+  .lg.lg[data-lg-variant]:not([data-lg-mode='solid']) {
+    background: var(--lg-tint);
+  }
+
+  .lg.lg[data-lg-mode='solid'] {
+    background: rgb(var(--ts-surface));
+    color: rgb(var(--ts-ink-900));
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  .dark .lg.lg[data-lg-mode='solid'] {
+    color: rgb(var(--ts-ink-50));
+  }
+
+  /* Text tokens cho surface đã chọn được tone; consumer có thể dùng
+     text-[color:var(--lg-fg)] hoặc để mặc định kế thừa. */
+  .lg[data-tone='light'] {
+    --lg-fg: oklch(0.22 0.02 265);
+    --lg-fg-muted: oklch(0.43 0.015 265);
+  }
+
+  .lg[data-tone='dark'] {
+    --lg-fg: oklch(0.96 0.012 265);
+    --lg-fg-muted: oklch(0.76 0.015 265);
+  }
+
+  .lg {
+    color: var(--lg-fg, inherit);
+  }
+}
+
+/* Lab: nền chuyển động để nhìn rõ khúc xạ. Không filter/opacity trên
+   ancestor của surface; chỉ transform trên layer nền. */
+/* Nền màu nhẹ phía sau nội dung khi bật Liquid mode: tạo thứ để kính khúc xạ.
+   Dùng gradient, không filter blur; là sibling sau nền, trước .ts-content. */
+.lg-ambient {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  overflow: hidden;
+  background:
+    radial-gradient(52% 42% at 12% 8%, color-mix(in srgb, var(--ts-accent-live) 16%, transparent), transparent 72%),
+    radial-gradient(44% 38% at 92% 20%, color-mix(in srgb, rgb(var(--ts-warn-400)) 10%, transparent), transparent 74%);
+}
+
+.lg-ambient i {
+  position: absolute;
+  display: block;
+  border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--ts-accent-live) 22%, transparent), transparent 68%);
+  animation: lgAmbient 28s ease-in-out infinite alternate;
+}
+
+.lg-ambient i:nth-child(1) {
+  left: 18%;
+  top: -12%;
+  width: 46%;
+  height: 46%;
+}
+
+.lg-ambient i:nth-child(2) {
+  right: 4%;
+  top: 30%;
+  width: 38%;
+  height: 40%;
+  background: radial-gradient(circle, color-mix(in srgb, rgb(var(--ts-warn-400)) 16%, transparent), transparent 70%);
+  animation-duration: 36s;
+  animation-delay: -10s;
+}
+
+.lg-ambient i:nth-child(3) {
+  left: 30%;
+  bottom: -20%;
+  width: 48%;
+  height: 42%;
+  background: radial-gradient(circle, color-mix(in srgb, rgb(var(--ts-danger-500)) 10%, transparent), transparent 72%);
+  animation-duration: 31s;
+  animation-delay: -18s;
+}
+
+@keyframes lgAmbient {
+  from {
+    transform: translate3d(-3%, -2%, 0) scale(1);
+  }
+  to {
+    transform: translate3d(4%, 3%, 0) scale(1.12);
+  }
+}
+
+@keyframes lg-lab-drift {
+  from {
+    transform: translate3d(-4%, -2%, 0) scale(1.08);
+  }
+  to {
+    transform: translate3d(4%, 3%, 0) scale(1.14);
+  }
+}
+
+@keyframes lg-lab-aurora {
+  0% {
+    transform: translate3d(-8%, 0, 0) rotate(-4deg);
+  }
+  50% {
+    transform: translate3d(10%, -6%, 0) rotate(5deg);
+  }
+  100% {
+    transform: translate3d(-8%, 0, 0) rotate(-4deg);
+  }
+}
+
+.lg-lab-bg {
+  animation: lg-lab-drift 26s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+.lg-lab-aurora {
+  animation: lg-lab-aurora 18s ease-in-out infinite;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lg-lab-bg,
+  .lg-lab-aurora,
+  .lg-ambient i {
+    animation: none;
+  }
+}
+
+/* ================================================================== */
+/* Liquid mode — material thắng background/shadow/backdrop của theme    */
+/* ================================================================== */
+
+/* Bản sáng: kính là một lớp sữa trắng, không phải khói xám. Chỉ áp trong
+   Liquid mode để giao diện Component thường giữ nguyên bản sắc cũ. */
+html[data-material='liquid'] .lg {
+  --lg-ink: oklch(0.985 0.004 150);
+}
+
+html.dark[data-material='liquid'] .lg {
+  --lg-ink: oklch(0.93 0.012 265);
+}
+
+html[data-material='liquid'] .lg.lg[data-lg-variant='tinted'] {
+  color: rgb(var(--ts-ink-950));
+}
+
+html.dark[data-material='liquid'] .lg.lg[data-lg-variant='tinted'] {
+  color: rgb(var(--ts-ink-50));
+}
+
+html[data-material='liquid'] .lg.lg[data-lg-variant] {
+  background: var(--lg-tint);
+  background-image: none;
+  box-shadow:
+    inset 0 1px 0 var(--lg-rim-top),
+    inset 0 -1px 0 var(--lg-rim-bottom),
+    0 1px 1px oklch(0 0 0 / 0.1),
+    0 16px 36px -26px oklch(0 0 0 / 0.34);
+}
+
+/* Metric variants chuẩn (accent/cards/plate) vẫn vẽ rule accent lên từng ô.
+   Trong Liquid mode vành kính mới là mép; bỏ màu rule để không còn viền vàng
+   quanh mỗi số. */
+html[data-material='liquid'] .lg.lg[data-lg-component='metric'] {
+  border-color: transparent;
+}
+
+/* Liquid light: badge giữ màu semantic thay vì bị nền kính trong suốt nuốt
+   mất. Nhãn nhỏ 11px cần nền + mực đủ tương phản, nhất là trên ambient ấm. */
+html[data-material='liquid']:not(.dark) .lg.lg[data-lg-component='badge'].badge-pine {
+  --lg-tint: color-mix(in oklch, rgb(var(--ts-accent-500)) 12%, transparent);
+  border-color: color-mix(in oklch, rgb(var(--ts-accent-500)) 38%, transparent);
+  color: rgb(var(--ts-accent-800));
+}
+
+html[data-material='liquid']:not(.dark) .lg.lg[data-lg-component='badge'].badge-warn {
+  --lg-tint: color-mix(in oklch, rgb(var(--ts-warn-500)) 14%, transparent);
+  border-color: color-mix(in oklch, rgb(var(--ts-warn-500)) 40%, transparent);
+  color: rgb(var(--ts-warn-900));
+}
+
+html[data-material='liquid']:not(.dark) .lg.lg[data-lg-component='badge'].badge-alert {
+  --lg-tint: color-mix(in oklch, rgb(var(--ts-danger-500)) 12%, transparent);
+  border-color: color-mix(in oklch, rgb(var(--ts-danger-500)) 38%, transparent);
+  color: rgb(var(--ts-danger-800));
+}
+
+html[data-material='liquid']:not(.dark) .lg.lg[data-lg-component='badge'].badge-neutral {
+  --lg-tint: color-mix(in oklch, rgb(var(--ts-ink-500)) 10%, transparent);
+  color: rgb(var(--ts-ink-700));
+}
+
+/* Status 11px trên ambient: accent-700 chỉ ~4.9:1, dùng bậc 800 cho thoải mái. */
+html[data-material='liquid']:not(.dark) .studio-status {
+  color: rgb(var(--ts-accent-800));
+}
+
+/* Top bar: vật liệu dày hơn chrome thường, có sheen dọc và mép dưới rõ.
+   Đây là surface duy nhất chạy lens toàn chiều ngang nên cần đọc được cả khi
+   trang phía sau chỉ là giấy trắng. */
+html[data-material='liquid'] .lg.lg[data-lg-component='header'] {
+  border-bottom-color: rgba(26, 33, 29, 0.16);
+  border-bottom-width: 1px;
+  background-image: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.5) 0%,
+    rgba(255, 255, 255, 0.12) 48%,
+    transparent 100%
+  );
+  box-shadow:
+    inset 0 1px 0 var(--lg-rim-top),
+    inset 0 -1px 0 var(--lg-rim-bottom),
+    0 10px 28px -26px oklch(0 0 0 / 0.4);
+}
+
+html.dark[data-material='liquid'] .lg.lg[data-lg-component='header'] {
+  border-bottom-color: rgba(255, 255, 255, 0.12);
+  border-bottom-width: 1px;
+  background-image: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.12) 0%,
+    rgba(255, 255, 255, 0.02) 58%,
+    transparent 100%
+  );
+  box-shadow:
+    inset 0 1px 0 var(--lg-rim-top),
+    inset 0 -1px 0 var(--lg-rim-bottom),
+    0 10px 28px -26px oklch(0 0 0 / 0.6);
+}
+
+/* Control nằm trong top bar là kính lồng kính: chỉ wash phẳng + vành, không
+   backdrop-filter. Dùng đúng vật liệu của header để chip, nút icon và hồ sơ
+   cùng một ngôn ngữ với thanh chứa chúng. */
+html[data-material='liquid'] .app-header .lg.lg[data-lg-component='chrome'] {
+  --lg-ink: rgb(var(--ts-ink-900));
+  --lg-specular: none;
+  background-image: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.42) 0%,
+    rgba(255, 255, 255, 0.06) 100%
+  );
+  box-shadow:
+    inset 0 0 0 1px var(--lg-rim),
+    inset 0 1px 0 var(--lg-rim-top),
+    0 1px 1px oklch(0 0 0 / 0.06);
+}
+
+html[data-material='liquid'] .app-header .lg.lg[data-lg-component='chrome']:hover {
+  background-image:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.42) 0%, rgba(255, 255, 255, 0.06) 100%),
+    linear-gradient(rgba(22, 30, 26, 0.06), rgba(22, 30, 26, 0.06));
+}
+
+html[data-material='liquid'] .app-header .lg.lg[data-lg-component='chrome']:focus-visible {
+  box-shadow:
+    inset 0 0 0 1px var(--lg-rim),
+    0 0 0 2px rgb(var(--ts-accent-600) / 0.35),
+    0 1px 1px oklch(0 0 0 / 0.06);
+}
+
+html.dark[data-material='liquid'] .app-header .lg.lg[data-lg-component='chrome']:focus-visible {
+  box-shadow:
+    inset 0 0 0 1px var(--lg-rim),
+    0 0 0 2px rgb(var(--ts-accent-400) / 0.5),
+    0 1px 1px oklch(0 0 0 / 0.2);
+}
+
+html.dark[data-material='liquid'] .app-header .lg.lg[data-lg-component='chrome'] {
+  --lg-ink: rgb(var(--ts-ink-50));
+  background-image: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.1) 0%,
+    transparent 100%
+  );
+}
+
+html.dark[data-material='liquid'] .app-header .lg.lg[data-lg-component='chrome']:hover {
+  background-image:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.1) 0%, transparent 100%),
+    linear-gradient(rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.05));
+}
+
+/* Nhãn breadcrumb trên kính tối cần mực sáng hơn pine-300 để đạt AA. */
+html.dark[data-material='liquid'] .app-header .header-crumb {
+  color: rgb(var(--ts-accent-200));
+}
+
+/* Ngày trên kính sáng: slate-500 không đủ tương phản khi nền ngả mint. */
+html[data-material='liquid']:not(.dark) .app-header .header-date {
+  color: rgb(var(--ts-ink-700));
+}
+
+/* Bottom nav: kính nằm ở đáy màn hình nên cần mép trên và bóng hắt lên. */
+html[data-material='liquid'] .lg.lg[data-lg-component='bottomNav'] {
+  border-top-color: var(--lg-rim);
+  box-shadow:
+    inset 0 1px 0 var(--lg-rim-top),
+    0 -12px 32px -28px oklch(0 0 0 / 0.35),
+    0 16px 36px -26px oklch(0 0 0 / 0.34);
+}
+
+html.dark[data-material='liquid']
+  .lg.lg[data-lg-component='bottomNav']
+  a:not([aria-current='page']) {
+  color: rgb(var(--ts-ink-300));
+}
+
+/* Email trong sidebar là 11px; 40% trắng không đủ đọc trên kính shell. */
+html[data-material='liquid'] .app-shell .sidebar-user-email {
+  color: rgb(255 255 255 / 0.58);
+}
+
+/* Shell luôn là khối tối để nav trắng giữ tương phản, kể cả ở Liquid sáng.
+   Ép tint theo shell để variant clear/tinted không làm sidebar trắng xóa. */
+html[data-material='liquid'] .lg.lg[data-lg-component='sidebar'] {
+  --lg-ink: rgb(var(--ts-shell));
+  --lg-dense: 0.98;
+  --lg-tint: color-mix(
+    in oklch,
+    var(--lg-ink) calc(var(--lg-density) * 100%),
+    transparent
+  );
+  box-shadow:
+    inset -1px 0 0 var(--lg-rim),
+    inset 0 1px 0 var(--lg-rim-top),
+    0 16px 36px -30px oklch(0 0 0 / 0.4);
+}
+
+/* Drawer phủ lên nội dung nên phải đặc: dưới 100% vẫn đọc thấy chữ phía sau
+   và làm nav mất tương phản. */
+html[data-material='liquid'] .app-drawer.lg.lg {
+  --lg-density: 1;
+}
+
+
+html[data-material='liquid'] .lg.lg[data-lg-component='button'] {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.3),
+    0 8px 20px -16px oklch(0 0 0 / 0.55);
+}
+
+html[data-material='liquid'] .lg.lg[data-lg-component='alert'],
+html[data-material='liquid'] .lg.lg[data-lg-component='badge'],
+html[data-material='liquid'] .lg.lg[data-lg-component='input'],
+html[data-material='liquid'] .lg.lg[data-lg-component='metric'],
+html[data-material='liquid'] .lg.lg[data-lg-component='pageHead'],
+html[data-material='liquid'] .lg.lg[data-lg-component='tabs'] {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+html[data-material='liquid'] .lg.lg[data-lg-component='table'] .table-clinical {
+  background: transparent;
+}
+
+html[data-material='liquid'] .lg.lg[data-lg-mode='frost'] {
+  backdrop-filter: blur(var(--lg-frost-solo)) saturate(var(--lg-saturate))
+    brightness(var(--lg-brightness));
+  -webkit-backdrop-filter: blur(var(--lg-frost-solo)) saturate(var(--lg-saturate))
+    brightness(var(--lg-brightness));
+}
+
+html[data-material='liquid'] .lg.lg[data-lg-mode='refract'] {
+  backdrop-filter: blur(var(--lg-frost)) var(--lg-filter) saturate(var(--lg-saturate))
+    brightness(var(--lg-brightness));
+}
+
+html[data-material='liquid'] .lg.lg[data-lg-tone='danger'] {
+  --lg-tint: color-mix(
+    in oklch,
+    rgb(var(--ts-danger-500)) calc(72% * var(--lg-opacity, 1)),
+    transparent
+  );
+  color: rgb(var(--ts-ink-50));
+}
+
+html[data-material='liquid'] .lg.lg[data-lg-mode='solid'] {
+  background: rgb(var(--ts-surface));
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+/* Surface lồng trong một glass khác chỉ nhận tint/rim, không backdrop-filter:
+   tránh filter lồng filter và đúng quy tắc "glass inside glass". */
+html[data-material='liquid'] .lg.lg[data-lg-nested='true'] {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+/* LOD CSS: tint + rim, không blur. Nhẹ hơn cho micro component và các card
+   ngoài lens budget; tránh cảm giác "khối xám" và giảm chi phí compositor. */
+html[data-material='liquid'] .lg.lg[data-lg-lod='css'] {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+/* CSS-only surfaces (không có displacement) vẫn có một vành sáng nhẹ.
+   Chrome của top bar tự vẽ sheen riêng nên loại khỏi lớp phủ này. */
+html[data-material='liquid']
+  .lg.lg[data-lg-managed='runtime'][data-lg-mode='frost']:not([data-lg-component='chrome']):not(
+    [data-lg-component='sidebar']
+  ):not([data-lg-component='pageHead'])::before {
+  background:
+    linear-gradient(
+      145deg,
+      rgba(255, 255, 255, 0.46) 0%,
+      rgba(255, 255, 255, 0.08) 22%,
+      transparent 52%,
+      rgba(255, 255, 255, 0.12) 100%
+    )
+    center / 100% 100% no-repeat;
+}
+
+html.dark[data-material='liquid']
+  .lg.lg[data-lg-managed='runtime'][data-lg-mode='frost']:not([data-lg-component='chrome']):not(
+    [data-lg-component='sidebar']
+  ):not([data-lg-component='pageHead'])::before {
+  background:
+    linear-gradient(
+      145deg,
+      rgba(255, 255, 255, 0.18) 0%,
+      rgba(255, 255, 255, 0.03) 22%,
+      transparent 55%,
+      rgba(255, 255, 255, 0.06) 100%
+    )
+    center / 100% 100% no-repeat;
+}
+
+html[data-material='liquid'] .lg.lg[data-lg-component='card'] .panel-header {
+  border-top-left-radius: inherit;
+  border-top-right-radius: inherit;
+  background: transparent;
+}
+
+html[data-material='liquid'] .lg.lg[data-lg-component='card'] .panel {
+  background: transparent;
+}
