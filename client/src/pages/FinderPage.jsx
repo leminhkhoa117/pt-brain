@@ -819,7 +819,7 @@ export default function FinderPage() {
               Đã quét {data.scanned} kết quả thô · gộp còn {data.total} bài đủ điều kiện · hiển thị{' '}
               {results.length} bài tốt nhất.
               {data.dropped
-                ? ` · loại ${data.dropped.notOa + data.dropped.noFullText} bài không OA/không có toàn văn`
+                ? ` · loại ${data.dropped.notOa + data.dropped.noFullText} bài không OA/không có toàn văn${data.dropped.retracted ? `, ${data.dropped.retracted} bài đã rút` : ''}`
                 : ''}
               {data.probe ? ` · kiểm tra ${data.probe.checked} URL` : ''}
               {data.expanded ? ' · đã tự mở rộng truy vấn' : ''}

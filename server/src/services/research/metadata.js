@@ -3,7 +3,10 @@ import { fetchBuffer, fetchJson } from '../../utils/http.js';
 import { decodeEntities, extractHtmlTitle, htmlToText, normalizeText, stripHtml, xmlToText } from '../../utils/text.js';
 import { extractDoi, normalizeDoi, doiFromFilename } from '../../utils/doi.js';
 import { env } from '../../config/env.js';
-import { evidenceLevelFromPublicationTypes } from './evidence.js';
+import {
+  bestEvidenceLevel,
+  evidenceLevelFromPublicationTypes,
+} from './evidence.js';
 import { parsePdfBuffer } from './pdf.js';
 import { mapOpenAlexWork } from './openalex.js';
 import {
@@ -117,7 +120,7 @@ function pickOpenAccessUrl(pmc, oa) {
 
 export function mapEuropePmcResult(result) {
   const types = asArray(result?.pubTypeList?.pubType);
-  const evidence = evidenceLevelFromPublicationTypes(types);
+  const evidenceLevel = bestEvidenceLevel({ types, title: result?.title });
   const fullTextUrls = asArray(result?.fullTextUrlList?.fullTextUrl);
   const openHtml = fullTextUrls.find(
     (item) => /open access/i.test(item?.availability || '') && !/pdf/i.test(item?.documentStyle || ''),
@@ -139,7 +142,7 @@ export function mapEuropePmcResult(result) {
     url: result?.doi ? `https://doi.org/${normalizeDoi(result.doi)}` : '',
     abstract: stripHtml(result?.abstractText || ''),
     publicationTypes: types,
-    evidenceLevel: evidence.level,
+    evidenceLevel,
     citationCount: Number(result?.citedByCount) || 0,
     isOpenAccess: result?.isOpenAccess === 'Y',
     fullTextUrl: openHtml?.url || '',

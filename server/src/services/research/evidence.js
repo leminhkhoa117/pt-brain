@@ -8,7 +8,7 @@
  */
 export function evidenceLevelFromPublicationTypes(types = []) {
   const text = types.join(' ').toLowerCase();
-  if (/meta[- ]?analysis|systematic review/.test(text)) {
+  if (/meta[- ]?(analysis|regressions?)|systematic review/.test(text)) {
     return { level: 1, label: 'Meta-analysis / Systematic review' };
   }
   if (/randomi[sz]ed controlled trial|randomi[sz]ed trial|\brct\b/.test(text)) {
@@ -21,6 +21,37 @@ export function evidenceLevelFromPublicationTypes(types = []) {
     return { level: 4, label: 'Case report / nghiên cứu nhỏ' };
   }
   return { level: 5, label: 'Ý kiến chuyên gia / chưa phân loại' };
+}
+
+/**
+ * Heuristic từ tiêu đề khi publicationTypes thiếu/không rõ (OpenAlex hay trả
+ * type chung chung như "article" kể cả cho systematic review).
+ * Chỉ dùng tín hiệu mạnh trong tiêu đề để tránh gắn nhãn sai.
+ */
+export function evidenceLevelFromTitle(title = '') {
+  const text = String(title || '').toLowerCase();
+  if (/meta[- ]?(analysis|regressions?)|systematic review/.test(text)) {
+    return { level: 1, label: 'Meta-analysis / Systematic review' };
+  }
+  if (/randomi[sz]ed|placebo[- ]controlled|double[- ]blind/.test(text)) {
+    return { level: 2, label: 'Randomized controlled trial' };
+  }
+  if (/cohort|case[- ]control|cross[- ]sectional/.test(text)) {
+    return { level: 3, label: 'Nghiên cứu quan sát' };
+  }
+  if (/case report/.test(text)) {
+    return { level: 4, label: 'Case report / nghiên cứu nhỏ' };
+  }
+  return { level: 5, label: 'Ý kiến chuyên gia / chưa phân loại' };
+}
+
+/** Mức bằng chứng tốt nhất (thấp nhất) suy ra từ mọi tín hiệu sẵn có. */
+export function bestEvidenceLevel({ types = [], title = '', level } = {}) {
+  return Math.min(
+    level || 5,
+    evidenceLevelFromPublicationTypes(types).level,
+    evidenceLevelFromTitle(title).level,
+  );
 }
 
 export const EVIDENCE_LABELS = {

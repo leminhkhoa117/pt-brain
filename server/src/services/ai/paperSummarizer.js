@@ -5,7 +5,11 @@ import { selectRelevantContext } from './retrieval.js';
 import { normalizeFigureLabel } from '../research/figures.js';
 import { extractPaperFacts } from './paperFacts.js';
 import { writeSummaryForPt } from './paperWriter.js';
-import { verifySummary, verifyFactsQuotes } from './summaryVerifier.js';
+import {
+  findUngroundedNumbers,
+  verifySummary,
+  verifyFactsQuotes,
+} from './summaryVerifier.js';
 
 export const PROMPT_VERSION = 'v4';
 
@@ -501,15 +505,78 @@ CÁCH TRẢ LỜI
   ];
 }
 
+/** Kiểm tra số liệu mang nghĩa dữ liệu trong câu trả lời có khớp bài/tóm tắt hay không. */
+function verifyQaNumbers(answer, content, sourceText) {
+  const unsupported = findUngroundedNumbers(answer, [
+    String(sourceText || ''),
+    JSON.stringify(content || {}),
+  ]);
+  return {
+    passed: unsupported.length === 0,
+    issues: unsupported.length
+      ? [
+          'Số liệu không có trong bài: ' + unsupported.slice(0, 8).join(', ') + '.',
+        ]
+      : [],
+    rounds: 0,
+  };
+}
+
+function addUsage(total, usage) {
+  return {
+    input: total.input + (usage?.input || 0),
+    output: total.output + (usage?.output || 0),
+    cost: total.cost + (usage?.cost || 0),
+  };
+}
 /** Hỏi đáp chỉ dựa trên bài đã nạp + lịch sử hội thoại của chính bài đó. */
 export async function askAboutPaper({ content, sourceText, question, history = [] }) {
-  const response = await chatCompletion({
-    messages: buildAskMessages({ content, sourceText, question, history }),
+  const baseMessages = buildAskMessages({ content, sourceText, question, history });
+  let response = await chatCompletion({
+    messages: baseMessages,
     temperature: 0.4,
     maxTokens: 3000,
   });
+  let answer = response.text.trim();
+  let usage = addUsage({ input: 0, output: 0, cost: 0 }, response.usage);
+  let verification = verifyQaNumbers(answer, content, sourceText);
+  let repairs = 0;
+  while (!verification.passed && repairs < 1) {
+    repairs += 1;
+    try {
+      const repaired = await chatCompletion({
+        messages: [
+          ...baseMessages,
+          { role: 'assistant', content: answer },
+          {
+            role: 'user',
+            content:
+              'Câu trả lời trên chưa khớp kiểm chứng: ' +
+              verification.issues.join(' ') +
+              ' Hãy trả lời lại, chỉ dùng số liệu có trong TÀI LIỆU và TÓM TẮT ở trên.',
+          },
+        ],
+        temperature: 0.2,
+        maxTokens: 3000,
+      });
+      usage = addUsage(usage, repaired.usage);
+      answer = repaired.text.trim();
+      verification = verifyQaNumbers(answer, content, sourceText);
+    } catch (error) {
+      verification = {
+        ...verification,
+        issues: [...verification.issues, 'Không sửa được tự động: ' + error.message],
+      };
+      break;
+    }
+  }
 
-  return { answer: response.text.trim(), usage: response.usage, model: response.model };
+  return {
+    answer,
+    usage,
+    model: response.model,
+    verification: { ...verification, rounds: repairs },
+  };
 }
 
 /** Hỏi đáp có streaming từng đoạn; dùng cho endpoint SSE. */
@@ -527,7 +594,17 @@ export async function askAboutPaperStream({
     onDelta,
   });
 
-  return { answer: response.text.trim(), usage: response.usage, model: response.model };
+  const streamed = response.text.trim();
+  const verification = verifyQaNumbers(streamed, content, sourceText);
+  let answer = streamed;
+  if (!verification.passed) {
+    const note =
+      '\n\nLưu ý: một số số liệu ở trên chưa đối chiếu khớp với bài gốc, bạn nên kiểm tra lại trong PDF trước khi dùng.';
+    onDelta?.(note);
+    answer += note;
+  }
+
+  return { answer, usage: response.usage, model: response.model, verification };
 }
 
 export { randomUUID };

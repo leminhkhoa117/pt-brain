@@ -1,7 +1,7 @@
 import { env } from '../../config/env.js';
 import { fetchJson } from '../../utils/http.js';
 import { normalizeText } from '../../utils/text.js';
-import { evidenceLevelFromPublicationTypes } from './evidence.js';
+import { bestEvidenceLevel } from './evidence.js';
 
 const OPENALEX = 'https://api.openalex.org/works';
 
@@ -63,7 +63,7 @@ export function mapOpenAlexWork(work = {}) {
     url: work.doi || work.id || '',
     abstract: reconstructAbstract(work.abstract_inverted_index),
     publicationTypes: types,
-    evidenceLevel: evidenceLevelFromPublicationTypes(types).level,
+    evidenceLevel: bestEvidenceLevel({ types, title: work.title || work.display_name }),
     citationCount: work.cited_by_count || 0,
     isOpenAccess: Boolean(work.open_access?.is_oa),
     oaStatus: work.open_access?.oa_status || '',

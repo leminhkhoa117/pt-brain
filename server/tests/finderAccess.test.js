@@ -66,6 +66,16 @@ describe('findResearch access policy', () => {
         evidenceLevel: 1,
       },
       {
+        title: 'Resistance training volume retracted paper',
+        doi: '10.1/retracted',
+        year: 2024,
+        isOpenAccess: true,
+        pdfUrl: 'https://repo.example/retracted.pdf',
+        abstract: 'Resistance training volume and hypertrophy',
+        evidenceLevel: 1,
+        isRetracted: true,
+      },
+      {
         title: 'Resistance training volume landing only',
         doi: '10.1/landing',
         year: 2024,
@@ -94,7 +104,7 @@ describe('findResearch access policy', () => {
       pdfUrl: 'https://repo.example/oa.pdf',
     });
     expect(data.synthesis).toBe('');
-    expect(data.dropped).toEqual({ notOa: 1, noFullText: 1 });
+    expect(data.dropped).toEqual({ notOa: 1, noFullText: 1, retracted: 1 });
   });
 
   it('ép chính sách dù client gửi cờ tắt', async () => {

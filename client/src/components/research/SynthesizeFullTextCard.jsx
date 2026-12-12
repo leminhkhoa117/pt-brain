@@ -89,6 +89,15 @@ export default function SynthesizeFullTextCard({ summaries = [] }) {
           <MarkdownText className="mt-2 text-sm text-emerald-950/90 dark:text-emerald-100/90">
             {mutation.data.answer}
           </MarkdownText>
+          {mutation.data.verification?.passed === false ? (
+            <Alert tone="warning" className="mt-3">
+              Kiểm chứng tự động còn {mutation.data.verification.issues?.length || 0} điểm
+              chưa đạt — nên đối chiếu các bản tóm tắt gốc trước khi dùng.
+              {mutation.data.verification.issues?.length ? (
+                <span> {mutation.data.verification.issues.join(' ')}</span>
+              ) : null}
+            </Alert>
+          ) : null}
           {mutation.data.papers?.length ? (
             <p className="mt-2 text-[10px] leading-relaxed text-emerald-800/70 dark:text-emerald-200/60">
               Nguồn: {mutation.data.papers.map((paper) => `[${paper.id}] ${paper.title}`).join(' · ')}

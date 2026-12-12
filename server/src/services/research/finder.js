@@ -26,15 +26,30 @@ const addUsage = (...items) =>
     { input: 0, output: 0, cost: 0 },
   );
 
+// Ngân sách thời gian cho từng lời gọi nguồn: một nguồn chậm/không phản hồi
+// không được giữ toàn bộ lần tìm kiếm (các nguồn khác đã xong vẫn dùng được).
+const SOURCE_TASK_TIMEOUT_MS = 45000;
+
+function withTaskTimeout(task, timeoutMs = SOURCE_TASK_TIMEOUT_MS) {
+  let timer;
+  const timeout = new Promise((_, reject) => {
+    timer = setTimeout(
+      () => reject(new Error('Nguồn dữ liệu không phản hồi sau ' + timeoutMs + 'ms')),
+      timeoutMs,
+    );
+  });
+  return Promise.race([task, timeout]).finally(() => clearTimeout(timer));
+}
+
 async function collectFromSources(queries, { yearFrom, yearTo }) {
   const tasks = [];
   for (const query of queries) {
     // PubMed/Europe PMC hiểu Boolean + MeSH; OpenAlex/Crossref chỉ nhận keyword.
     const plainQuery = toPlainQuery(query) || query;
-    tasks.push(searchPubMed(query, { retmax: 6, yearFrom, yearTo }));
-    tasks.push(searchEuropePmc(query, { pageSize: 6, yearFrom, yearTo }));
-    tasks.push(searchOpenAlex(plainQuery, { perPage: 6, yearFrom, yearTo }));
-    tasks.push(searchCrossref(plainQuery, { rows: 6, yearFrom, yearTo }));
+    tasks.push(withTaskTimeout(searchPubMed(query, { retmax: 6, yearFrom, yearTo })));
+    tasks.push(withTaskTimeout(searchEuropePmc(query, { pageSize: 6, yearFrom, yearTo })));
+    tasks.push(withTaskTimeout(searchOpenAlex(plainQuery, { perPage: 6, yearFrom, yearTo })));
+    tasks.push(withTaskTimeout(searchCrossref(plainQuery, { rows: 6, yearFrom, yearTo })));
   }
   const settled = await Promise.allSettled(tasks);
   const results = [];
@@ -152,7 +167,11 @@ export async function findResearch(
       !item.pmcid,
   ).length;
   const probeDropped = probed.filter((item) => !item.keep).length;
-  const dropped = { notOa, noFullText: noFullText + probeDropped };
+  const dropped = {
+    notOa,
+    noFullText: noFullText + probeDropped,
+    retracted: enriched.filter((item) => item.isRetracted).length,
+  };
   const probeStats = { checked: probed.length, kept: eligible.length };
 
   if (!top.length) {

@@ -2,7 +2,11 @@ import { describe, it, expect } from 'vitest';
 import { dedupeResults, rankResults, scoreResult } from '../src/services/research/ranker.js';
 import { assessFullText } from '../src/services/research/fullText.js';
 import { reconstructAbstract } from '../src/services/research/openalex.js';
-import { evidenceLevelFromPublicationTypes } from '../src/services/research/evidence.js';
+import {
+  bestEvidenceLevel,
+  evidenceLevelFromPublicationTypes,
+  evidenceLevelFromTitle,
+} from '../src/services/research/evidence.js';
 import { researchSearchSchema } from '../src/validation/research.js';
 
 const paper = (overrides = {}) => ({
@@ -27,6 +31,17 @@ describe('evidenceLevelFromPublicationTypes', () => {
     expect(evidenceLevelFromPublicationTypes(['Randomized Controlled Trial']).level).toBe(2);
     expect(evidenceLevelFromPublicationTypes(['Cohort Study']).level).toBe(3);
     expect(evidenceLevelFromPublicationTypes(['Case Reports']).level).toBe(4);
+  });
+
+  it('suy từ tiêu đề khi publicationTypes chung chung', () => {
+    expect(evidenceLevelFromTitle('A Systematic Review of Training Volume').level).toBe(1);
+    expect(evidenceLevelFromTitle('Effects of Resistance Training on Strength: A Meta-Analysis').level).toBe(1);
+    expect(evidenceLevelFromTitle('The Resistance Training Dose Response: Meta-Regressions Exploring Weekly Volume').level).toBe(1);
+    expect(evidenceLevelFromTitle('A Randomized Controlled Trial of Deloading').level).toBe(2);
+    expect(evidenceLevelFromTitle('A Cohort Study of Lifters and Injury').level).toBe(3);
+    expect(bestEvidenceLevel({ types: ['article'], title: 'Training Volume: A Systematic Review', level: 5 })).toBe(1);
+    expect(bestEvidenceLevel({ types: ['Meta-Analysis'], title: 'Plain Title', level: 5 })).toBe(1);
+    expect(bestEvidenceLevel({ types: ['Journal Article'], title: 'Plain Title', level: 5 })).toBe(5);
   });
 
   it('không rõ -> mức 5', () => {
@@ -100,6 +115,20 @@ describe('dedupeResults', () => {
   });
 });
 
+describe('dedupeResults — mức bằng chứng từ tiêu đề', () => {
+  it(' systematic review với type chung chung vẫn lên mức 1', () => {
+    const merged = dedupeResults([
+      paper({
+        title: 'A Systematic Review of The Effects of Different Resistance Training Volumes on Muscle Hypertrophy',
+        publicationTypes: ['article'],
+        evidenceLevel: 5,
+        doi: '10.2478/hukin-2022-0017',
+      }),
+    ]);
+    expect(merged[0].evidenceLevel).toBe(1);
+  });
+});
+
 describe('rankResults', () => {
   it('ưu tiên bằng chứng mạnh hơn', () => {
     const ranked = rankResults([
@@ -119,6 +148,21 @@ describe('rankResults', () => {
     expect(rankResults(items, { maxLevel: 1 })).toHaveLength(1);
     expect(rankResults(items, { openAccessOnly: true })).toHaveLength(2);
     expect(rankResults(items, { fullTextOnly: true })).toHaveLength(1);
+  });
+
+  it('loại bài đã rút (retracted) khỏi kết quả', () => {
+    const ranked = rankResults([
+      paper({ title: 'Retracted RCT', evidenceLevel: 2, isOpenAccess: true, pmcid: 'PMC9', isRetracted: true }),
+      paper({ title: 'Normal Paper', evidenceLevel: 2, isOpenAccess: true, pmcid: 'PMC10' }),
+    ]);
+    expect(ranked.map((item) => item.title)).toEqual(['Normal Paper']);
+  });
+
+  it('nâng mức bằng chứng theo tiêu đề RCT dù metadata gắn mức 5', () => {
+    const ranked = rankResults([
+      paper({ title: 'A Randomized Controlled Trial of Training Volume', evidenceLevel: 5 }),
+    ]);
+    expect(ranked[0].evidenceLevel).toBe(2);
   });
 
   it('điểm cao hơn khi mới, nhiều trích dẫn, open access', () => {

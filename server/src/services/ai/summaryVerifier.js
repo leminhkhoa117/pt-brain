@@ -590,6 +590,19 @@ export function verifyFactsQuotes({ facts, sourceText }) {
   visit(facts);
   return { passed: warnings.length === 0, warnings: warnings.slice(0, 10) };
 }
+export function findUngroundedNumbers(text, sourceTexts = []) {
+  const allowed = collectFactNumbers(sourceTexts);
+  const unsupported = [];
+  const cleaned = String(text || '').replace(/\[\d+\]/g, ' ');
+  for (const match of cleaned.matchAll(/\d+(?:[.,]\d+)?/g)) {
+    const token = normalizeNumber(match[0]);
+    const start = Math.max(0, match.index - 16);
+    const context = cleaned.slice(start, match.index + match[0].length + 16);
+    if (!isDataLikeNumber(token, context) || isYear(token)) continue;
+    if (!allowed.has(token) && !unsupported.includes(token)) unsupported.push(token);
+  }
+  return unsupported;
+}
 export function verifySummary({ content, facts, sourceText }) {
   const issues = new Set();
   checkNumbers(content, facts, issues);

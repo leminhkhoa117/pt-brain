@@ -4,6 +4,7 @@ import { parseJsonLoose } from '../src/services/ai/client.js';
 import { summaryToMarkdown } from '../src/utils/markdown.js';
 import { buildCacheKey } from '../src/services/research/reader.js';
 import { PROMPT_VERSION } from '../src/services/ai/paperSummarizer.js';
+import { findUngroundedNumbers } from '../src/services/ai/summaryVerifier.js';
 
 const validSummary = {
   metadata: {
@@ -249,3 +250,20 @@ describe('buildCacheKey', () => {
     expect(a).not.toBe(b);
   });
 });
+
+describe('findUngroundedNumbers', () => {
+  const source = 'Squat improved by 18.9 kg (p = 0.22) in 2021 after 8 weeks.';
+
+  it('chấp nhận số có trong nguồn, bỏ qua trích dẫn [n] và năm', () => {
+    expect(findUngroundedNumbers('Tăng 18.9 kg [1] năm 2021', [source])).toEqual([]);
+  });
+
+  it('bắt số thập phân không có trong nguồn', () => {
+    expect(findUngroundedNumbers('Tăng 999.9 kg', [source])).toEqual(['999.9']);
+  });
+
+  it('so khớp dấu phẩy thập phân với nguồn dấu chấm', () => {
+    expect(findUngroundedNumbers('p = 0,22', [source])).toEqual([]);
+  });
+});
+

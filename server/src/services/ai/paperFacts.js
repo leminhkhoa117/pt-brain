@@ -388,6 +388,23 @@ async function extractChunk(chunk, index, total, paper, sessionId, onProgress) {
  * Bước 1: trích dữ kiện thuần từ toàn văn.
  * Bài ngắn: một call. Bài dài: trích theo đoạn rồi gộp bằng code (không gọi AI thêm).
  */
+const FACTS_CONCURRENCY = 3;
+
+/** Chạy worker song song có giới hạn, giữ nguyên thứ tự kết quả theo index. */
+export async function mapWithConcurrency(items, limit, worker) {
+  const results = new Array(items.length);
+  let cursor = 0;
+  const runners = Array.from({ length: Math.min(limit, items.length) }, async () => {
+    for (;;) {
+      const index = cursor;
+      cursor += 1;
+      if (index >= items.length) return;
+      results[index] = await worker(items[index], index);
+    }
+  });
+  await Promise.all(runners);
+  return results;
+}
 export async function extractPaperFacts({ paper, text, basedOn, onProgress }) {
   const sessionId = randomUUID();
   const normalized = truncateText(text, 400000);
@@ -398,21 +415,16 @@ export async function extractPaperFacts({ paper, text, basedOn, onProgress }) {
 
   const usage = { input: 0, output: 0, cost: 0 };
   let model = '';
+  const extracted = await mapWithConcurrency(chunks, FACTS_CONCURRENCY, (chunk, index) =>
+    extractChunk(chunk, index, chunks.length, paper, sessionId, onProgress),
+  );
   const parts = [];
-  for (const [index, chunk] of chunks.entries()) {
-    const result = await extractChunk(
-      chunk,
-      index,
-      chunks.length,
-      paper,
-      sessionId,
-      onProgress,
-    );
+  for (const result of extracted) {
     parts.push(result.data);
-    usage.input += result.usage.input;
-    usage.output += result.usage.output;
-    usage.cost += result.usage.cost;
-    model = result.model;
+    usage.input += result.usage?.input || 0;
+    usage.output += result.usage?.output || 0;
+    usage.cost += result.usage?.cost || 0;
+    model = result.model || model;
   }
 
   const facts = augmentFactsFromText(mergeFacts(parts, paper), normalized);

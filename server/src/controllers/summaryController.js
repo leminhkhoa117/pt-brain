@@ -245,6 +245,7 @@ export async function ask(req, res) {
     data: {
       answer: result.answer,
       usage: result.usage,
+      verification: result.verification || null,
       quota: await getAiUsage(req.userId),
     },
   });
@@ -306,6 +307,7 @@ export async function askStream(req, res) {
       answer: result.answer,
       usage: result.usage,
       model: result.model,
+      verification: result.verification || null,
       quota: await getAiUsage(req.userId),
     });
   } catch (error) {

@@ -1,4 +1,8 @@
-import { evidenceLevelFromPublicationTypes } from './evidence.js';
+import {
+  bestEvidenceLevel,
+  evidenceLevelFromPublicationTypes,
+  evidenceLevelFromTitle,
+} from './evidence.js';
 import { assessFullText } from './fullText.js';
 import { isVerifiedOpenAccess } from './accessPolicy.js';
 import { buildRelevanceContext, scoreRelevance } from './relevance.js';
@@ -56,9 +60,10 @@ function mergeResults(a, b) {
   const providers = Array.from(
     new Set([...(a.providers || []), ...(b.providers || []), a.source, b.source].filter(Boolean)),
   );
+  const title = (b.title || '').length > (a.title || '').length ? b.title : a.title;
   return {
     ...a,
-    title: (b.title || '').length > (a.title || '').length ? b.title : a.title,
+    title,
     abstract: (b.abstract || '').length > (a.abstract || '').length ? b.abstract : a.abstract,
     authors: (b.authors || []).length > (a.authors || []).length ? b.authors : a.authors,
     citationCount: Math.max(a.citationCount || 0, b.citationCount || 0),
@@ -68,6 +73,7 @@ function mergeResults(a, b) {
       a.evidenceLevel || 5,
       b.evidenceLevel || 5,
       evidenceLevelFromPublicationTypes(types).level,
+      evidenceLevelFromTitle(title).level,
     ),
     pmid: a.pmid || b.pmid || '',
     pmcid: a.pmcid || b.pmcid || '',
@@ -113,8 +119,11 @@ export function dedupeResults(results = []) {
     if (!raw?.title) continue;
     const item = {
       ...raw,
-      evidenceLevel:
-        raw.evidenceLevel || evidenceLevelFromPublicationTypes(raw.publicationTypes).level,
+      evidenceLevel: bestEvidenceLevel({
+        types: raw.publicationTypes,
+        title: raw.title,
+        level: raw.evidenceLevel,
+      }),
       citationCount: raw.citationCount || 0,
       providers:
         Array.isArray(raw.providers) && raw.providers.length
@@ -167,6 +176,13 @@ export function rankResults(
     .filter((item) => (maxLevel ? (item.evidenceLevel || 5) <= maxLevel : true))
     .map((item) => {
       const enriched = { ...item, ...assessFullText(item) };
+      // Bài đã rút không bao giờ vào kết quả Finder, dù metadata đủ OA/toàn văn.
+      if (enriched.isRetracted) return null;
+      enriched.evidenceLevel = bestEvidenceLevel({
+        types: enriched.publicationTypes,
+        title: enriched.title,
+        level: enriched.evidenceLevel,
+      });
       // OA phải được xác minh từ metadata, không suy ra từ việc có link PDF.
       if (openAccessOnly && !isVerifiedOpenAccess(enriched)) return null;
 
