@@ -549,6 +549,11 @@ function checkForbiddenPhrases(content, facts, sourceText, issues) {
 function normalizeQuote(value = '') {
   return String(value)
     .toLowerCase()
+    .replace(/ﬁ/g, 'fi')
+    .replace(/ﬂ/g, 'fl')
+    .replace(/ﬀ/g, 'ff')
+    .replace(/ﬃ/g, 'ffi')
+    .replace(/ﬄ/g, 'ffl')
     .normalize('NFD')
     .replace(/\p{M}/gu, '')
     .replace(/[^a-z0-9]+/g, ' ')
@@ -565,6 +570,7 @@ export function verifyFactsQuotes({ facts, sourceText }) {
     String(sourceText || '').replace(/\[\[page\s+\d+\]\]/gi, ' '),
   );
   if (!normalizedSource) return { passed: true, warnings: [] };
+  const sourceTokenSet = new Set(normalizedSource.split(' ').filter(Boolean));
 
   const warnings = [];
   const visit = (value, path = '') => {
@@ -577,9 +583,16 @@ export function verifyFactsQuotes({ facts, sourceText }) {
     if (typeof value.quote === 'string' && value.quote.trim().length >= 18) {
       const quote = normalizeQuote(value.quote);
       if (quote && !normalizedSource.includes(quote)) {
-        warnings.push(
-          `Trích nguyên văn không khớp toàn văn${value.page ? ` (tr. ${value.page})` : ''}: "${value.quote.slice(0, 120)}"`,
-        );
+        // PDF hay làm vỡ từ (hyphenation, ligature): chấp nhận nếu >=90% token
+        // của trích dẫn đều xuất hiện trong toàn văn, tránh cảnh báo nhiễu.
+        const uniqueTokens = new Set(quote.split(' ').filter(Boolean));
+        const hits = [...uniqueTokens].filter((token) => sourceTokenSet.has(token)).length;
+        const containment = uniqueTokens.size ? hits / uniqueTokens.size : 0;
+        if (containment < 0.9) {
+          warnings.push(
+            `Trích nguyên văn không khớp toàn văn${value.page ? ` (tr. ${value.page})` : ''}: "${value.quote.slice(0, 120)}"`,
+          );
+        }
       }
     }
     for (const [key, item] of Object.entries(value)) {

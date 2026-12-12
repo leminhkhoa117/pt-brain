@@ -514,6 +514,14 @@ export const summaryContentSchema = z.object({
         issues: flexibleStringArray,
         factsWarnings: flexibleStringArray,
         rounds: z.coerce.number().int().min(0).catch(0).default(0),
+        repairHistory: z
+          .array(
+            z.object({
+              round: z.coerce.number().int().min(0).catch(0).default(0),
+              issues: flexibleStringArray,
+            }),
+          )
+          .default([]),
       }),
     )
     .prefault({}),

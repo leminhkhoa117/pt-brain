@@ -876,6 +876,9 @@ export default function FinderPage() {
               const isSaved = saved[key];
               const isExpanded = expanded[key];
               const abstractText = htmlToPlainText(item.abstract);
+              const matchedConcepts = (item.matchedConcepts || [])
+                .filter((label) => label && label.length <= 60)
+                .slice(0, 3);
               return (
                 <Card
                   key={key}
@@ -965,6 +968,20 @@ export default function FinderPage() {
                         {item.doi ? ` · DOI ${formatDoi(item.doi)}` : ''}
                         {item.providers?.length ? ` · ${item.providers.join(' + ')}` : ''}
                       </p>
+
+                      {matchedConcepts.length ? (
+                        <p className="mt-1.5 flex flex-wrap items-center gap-1 text-[11px] text-slate-500 dark:text-slate-400">
+                          <span className="font-medium">Khớp:</span>
+                          {matchedConcepts.map((label) => (
+                            <span
+                              key={label}
+                              className="badge bg-brand-50 text-brand-700 dark:bg-brand-950 dark:text-brand-300"
+                            >
+                              {label}
+                            </span>
+                          ))}
+                        </p>
+                      ) : null}
 
                       {abstractText && (
                         <div className="mt-2">

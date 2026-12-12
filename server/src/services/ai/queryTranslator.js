@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { z } from 'zod';
 import { chatCompletion, parseJsonLoose } from './client.js';
 import { ApiError } from '../../utils/ApiError.js';
@@ -8,6 +9,27 @@ const conceptSchema = z.object({
 });
 
 const MAX_QUERY_LENGTH = 220;
+
+// Cache bản dịch câu hỏi trong RAM: cùng một câu hỏi không phải gọi AI lại
+// và luôn cho cùng queries/concepts (kết quả tìm kiếm ổn định giữa các lần).
+const TRANSLATION_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
+const TRANSLATION_CACHE_MAX_ENTRIES = 500;
+const translationCache = new Map();
+
+export function clearTranslationCache() {
+  translationCache.clear();
+}
+
+function translationCacheKey(question) {
+  const normalized = String(question || '')
+    .toLowerCase()
+    .normalize('NFC')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/[?.!]+$/, '')
+    .trim();
+  return createHash('sha256').update(normalized).digest('hex');
+}
 
 /** Cắt truy vấn AI quá dài mà vẫn giữ cú pháp Boolean cân bằng. */
 export function clampQuery(query = '') {
@@ -52,6 +74,15 @@ YÊU CẦU:
 - Trả về CHỈ JSON: {"queries":["..."],"concepts":[{"label":"...","terms":["..."]}],"mesh":["..."]}`;
 
 export async function translateQuestion(question) {
+  const cacheKey = translationCacheKey(question);
+  const hit = translationCache.get(cacheKey);
+  if (hit && hit.expiresAt > Date.now()) {
+    return {
+      ...structuredClone(hit.value),
+      usage: { input: 0, output: 0, cost: 0 },
+      cached: true,
+    };
+  }
   const response = await chatCompletion({
     messages: [
       { role: 'system', content: SYSTEM },
@@ -74,7 +105,15 @@ export async function translateQuestion(question) {
     if (!queries.length) {
       throw new Error('Không có truy vấn hợp lệ sau khi chuẩn hóa');
     }
-    return { ...parsed, queries, usage: response.usage, model: response.model };
+    const value = { ...parsed, queries, model: response.model };
+    if (translationCache.size >= TRANSLATION_CACHE_MAX_ENTRIES) {
+      translationCache.delete(translationCache.keys().next().value);
+    }
+    translationCache.set(cacheKey, {
+      value: structuredClone(value),
+      expiresAt: Date.now() + TRANSLATION_CACHE_TTL_MS,
+    });
+    return { ...value, usage: response.usage, cached: false };
   } catch (error) {
     throw new ApiError(
       502,

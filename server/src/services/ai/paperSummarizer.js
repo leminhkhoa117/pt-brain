@@ -396,6 +396,7 @@ export async function summarizePaper({
   });
   let verification = verifySummary({ content, facts, sourceText: text });
   let rounds = 0;
+  const repairHistory = [];
   let model = writerResult.model;
   const usage = {
     input: factsResult.usage.input + writerResult.usage.input,
@@ -405,6 +406,7 @@ export async function summarizePaper({
 
   while (!verification.passed && rounds < 2) {
     rounds += 1;
+    repairHistory.push({ round: rounds, issues: [...verification.issues] });
     onProgress?.(`Kiểm tra tự động chưa đạt — đang sửa (vòng ${rounds}/2)...`);
     let repaired;
     try {
@@ -445,6 +447,7 @@ export async function summarizePaper({
     issues: verification.issues,
     factsWarnings: factsQuoteCheck.warnings,
     rounds,
+    repairHistory,
   };
   if (!verification.passed) {
     content.confidence?.missingInfo?.push(

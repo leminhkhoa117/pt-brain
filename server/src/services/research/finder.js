@@ -32,7 +32,7 @@ const addUsage = (...items) =>
 // giữ toàn bộ lần tìm kiếm trong khi các nguồn khác đã xong vẫn dùng được.
 const SOURCE_TASK_TIMEOUT_MS = 30000;
 
-function runSourceTask(start, timeoutMs = SOURCE_TASK_TIMEOUT_MS) {
+export function runSourceTask(start, timeoutMs = SOURCE_TASK_TIMEOUT_MS) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   return Promise.resolve()
@@ -40,7 +40,7 @@ function runSourceTask(start, timeoutMs = SOURCE_TASK_TIMEOUT_MS) {
     .finally(() => clearTimeout(timer));
 }
 
-async function collectFromSources(queries, { yearFrom, yearTo }) {
+export async function collectFromSources(queries, { yearFrom, yearTo } = {}) {
   const tasks = [];
   for (const query of queries) {
     // PubMed/Europe PMC hiểu Boolean + MeSH; OpenAlex/Crossref chỉ nhận keyword.

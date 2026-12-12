@@ -4,7 +4,10 @@ import { parseJsonLoose } from '../src/services/ai/client.js';
 import { summaryToMarkdown } from '../src/utils/markdown.js';
 import { buildCacheKey } from '../src/services/research/reader.js';
 import { PROMPT_VERSION } from '../src/services/ai/paperSummarizer.js';
-import { findUngroundedNumbers } from '../src/services/ai/summaryVerifier.js';
+import {
+  findUngroundedNumbers,
+  verifyFactsQuotes,
+} from '../src/services/ai/summaryVerifier.js';
 
 const validSummary = {
   metadata: {
@@ -264,6 +267,39 @@ describe('findUngroundedNumbers', () => {
 
   it('so khớp dấu phẩy thập phân với nguồn dấu chấm', () => {
     expect(findUngroundedNumbers('p = 0,22', [source])).toEqual([]);
+  });
+});
+
+describe('verifyFactsQuotes fuzzy', () => {
+  it('khớp trích dẫn chứa ligature khác dạng với toàn văn', () => {
+    const result = verifyFactsQuotes({
+      facts: { results: [{ page: 1, quote: 'full flexion was measured during the task' }] },
+      sourceText: 'Full ﬂexion was measured during the task and recorded carefully.',
+    });
+    expect(result.passed).toBe(true);
+    expect(result.warnings).toEqual([]);
+  });
+
+  it('chấp nhận khi >=90% token của trích dẫn có trong toàn văn', () => {
+    const result = verifyFactsQuotes({
+      facts: {
+        results: [
+          { page: 2, quote: 'the barbell ceased to move if the subject paused more than 1 second' },
+        ],
+      },
+      sourceText:
+        'the barbell ceased to move if the subject paused more than one second during testing',
+    });
+    expect(result.warnings).toEqual([]);
+  });
+
+  it('vẫn cảnh báo khi trích dẫn bịa phần lớn', () => {
+    const result = verifyFactsQuotes({
+      facts: { results: [{ page: 3, quote: 'a totally fabricated sentence about dragons and castles' }] },
+      sourceText: 'the barbell ceased to move if the subject paused more than one second',
+    });
+    expect(result.passed).toBe(false);
+    expect(result.warnings).toHaveLength(1);
   });
 });
 
