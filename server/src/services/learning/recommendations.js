@@ -354,7 +354,7 @@ export async function recordQuizResult(userId, lessonSlug, score) {
   const doc = await CurriculumProgress.findOneAndUpdate(
     { userId, lessonSlug },
     { $set: { lastViewedAt: now } },
-    { new: true },
+    { returnDocument: 'after' },
   ).lean();
   if (!doc) return null;
   const mastery = Math.min(
@@ -383,7 +383,7 @@ export async function applyLessonAction(
       $push: { appliedActions: { actionType, label, surface, at: now, payload } },
       $setOnInsert: { userId, lessonSlug, status: 'reading' },
     },
-    { upsert: true, new: true, setDefaultsOnInsert: true },
+    { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true },
   );
 
   const appliedCount = doc.appliedActions?.length || 1;
@@ -392,7 +392,7 @@ export async function applyLessonAction(
     Math.round((doc.quizBest || 0) * 0.6) + Math.min(40, appliedCount * 10),
   );
   if (mastery !== doc.mastery) {
-    doc = await CurriculumProgress.findByIdAndUpdate(doc._id, { mastery }, { new: true });
+    doc = await CurriculumProgress.findByIdAndUpdate(doc._id, { mastery }, { returnDocument: 'after' });
   }
   await LearningEvent.create({
     userId,

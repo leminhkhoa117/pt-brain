@@ -308,7 +308,7 @@ export async function markIntroSeen(userId) {
   const user = await User.findByIdAndUpdate(
     userId,
     { $set: { onboardingRequired: false } },
-    { new: true },
+    { returnDocument: 'after' },
   );
   if (!user) throw ApiError.unauthorized('Tài khoản không tồn tại');
   return user;
@@ -375,7 +375,7 @@ export async function changePassword(userId, sessionId, { currentPassword, newPa
     const session = await Session.findOneAndUpdate(
       { _id: sessionId, userId },
       { $inc: { authVersion: 1 }, $set: { lastUsedAt: new Date() } },
-      { new: true },
+      { returnDocument: 'after' },
     );
     if (session) {
       const refreshToken = signRefreshToken(user._id, session._id);

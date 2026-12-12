@@ -206,7 +206,7 @@ export async function evaluateWeek(req, res) {
         model: review.model,
       },
     },
-    { upsert: true, new: true, setDefaultsOnInsert: true },
+    { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true },
   );
 
   res.status(201).json({

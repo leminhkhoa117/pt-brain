@@ -173,7 +173,7 @@ export async function markProgress(req, res) {
       completedAt: status === 'completed' ? new Date() : null,
       $setOnInsert: { userId: req.userId, lessonSlug: found.slug },
     },
-    { new: true, upsert: true, setDefaultsOnInsert: true },
+    { returnDocument: 'after', upsert: true, setDefaultsOnInsert: true },
   );
   if (status === 'completed') await markCompleted(req.userId, found.slug);
 
@@ -200,7 +200,7 @@ export async function submitQuiz(req, res) {
       $max: { quizBest: graded.score },
       $setOnInsert: { userId: req.userId, lessonSlug: found.slug, status: 'reading' },
     },
-    { new: true, upsert: true, setDefaultsOnInsert: true },
+    { returnDocument: 'after', upsert: true, setDefaultsOnInsert: true },
   );
   const mastery = await recordQuizResult(req.userId, found.slug, graded.score);
 
